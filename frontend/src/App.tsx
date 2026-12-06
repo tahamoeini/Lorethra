@@ -4316,6 +4316,19 @@ function StoryPage({
       return "ollama";
     }
   });
+  const [otherStoryProvidersOpen, setOtherStoryProvidersOpen] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("lke.story.provider");
+      return (
+        saved === "openai" ||
+        saved === "claude" ||
+        saved === "huggingface" ||
+        saved === "huggingface_local"
+      );
+    } catch {
+      return false;
+    }
+  });
   const [model, setModel] = useState(() => {
     try {
       return window.localStorage.getItem("lke.story.model") || "";
@@ -4677,9 +4690,14 @@ function StoryPage({
   const selectedStoryProvider = storyProviders.find(
     (provider) => provider.id === providerId,
   );
+  const advancedStoryProviders = storyProviders.filter(
+    (provider) => provider.id !== "ollama" && provider.id !== "codex",
+  );
   const storyProviderAvailable = selectedStoryProvider?.available ?? false;
   const storyComposerAvailabilityMessage = storyProviderStatusLoading
     ? "Checking narrator availability…"
+    : storyProviderStatusError
+      ? "Could not check narrator availability. Open narrator setup and try again."
     : !selectedStoryProvider
       ? "Choose a narrator above to continue."
       : !storyProviderAvailable
@@ -4838,6 +4856,7 @@ function StoryPage({
     const next = storyProviders.find((provider) => provider.id === nextId);
     storyProviderRef.current = nextId;
     setProviderId(nextId);
+    setOtherStoryProvidersOpen(nextId !== "ollama" && nextId !== "codex");
     setUsingCustomModel(false);
     setModelDiscoveryError("");
     setModelDiscoveryNotice("");
@@ -5611,8 +5630,12 @@ function StoryPage({
           !status.providers.some(
             (provider) => provider.id === storyProviderRef.current,
           )
-        )
+        ) {
           setProviderId(selected.id);
+          setOtherStoryProvidersOpen(
+            selected.id !== "ollama" && selected.id !== "codex",
+          );
+        }
         setModel(
           (current) =>
             current ||
@@ -5643,9 +5666,22 @@ function StoryPage({
     settings.open = true;
     if (!storyProviderStatusLoaded) void loadStoryProviders();
     window.requestAnimationFrame(() => {
-      settings
-        .querySelector<HTMLSelectElement>('select[aria-label="AI provider"]')
-        ?.focus();
+      const currentProvider = storyProviders.find(
+        (provider) => provider.id === storyProviderRef.current,
+      );
+      const needsModel = Boolean(
+        currentProvider?.available && !storyModelRef.current.trim(),
+      );
+      const modelChoice = needsModel
+        ? settings.querySelector<HTMLSelectElement>('select[aria-label="Model"]')
+        : null;
+      const selectedPrimaryChoice = settings.querySelector<HTMLInputElement>(
+        `input[data-story-provider-choice="${storyProviderRef.current}"]`,
+      );
+      const advancedProviderChoice = settings.querySelector<HTMLSelectElement>(
+        'select[aria-label="Other story provider"]',
+      );
+      (modelChoice ?? selectedPrimaryChoice ?? advancedProviderChoice)?.focus();
     });
   }
 
@@ -13078,30 +13114,134 @@ function StoryPage({
                           settings to try again.
                         </p>
                       )}
-                      <div className="story-provider-fields">
-                        <label className="field-label">
-                          AI provider
-                          <select
-                            aria-label="AI provider"
-                            value={providerId}
-                            onChange={(event) =>
-                              changeStoryProvider(
-                                event.target.value as StoryProvider["id"],
-                              )
-                            }
-                            disabled={generating || memoryQuerying}
-                          >
-                            {storyProviders.map((provider) => (
-                              <option key={provider.id} value={provider.id}>
-                                {provider.label}
-                                {provider.local ? " · local" : " · online"}
+                      <fieldset className="story-provider-choice-group">
+                        <legend>Who writes your story?</legend>
+                        <div className="story-provider-choice-list">
+                          {(["ollama", "codex"] as const).map(
+                            (providerChoice) => {
+                              const provider = storyProviders.find(
+                                (candidate) =>
+                                  candidate.id === providerChoice,
+                              );
+                              const choiceStatus = storyProviderStatusLoading
+                                ? "Checking availability…"
+                                : storyProviderStatusError
+                                  ? "Availability could not be checked."
+                                  : !provider
+                                    ? "Not checked yet."
+                                    : providerChoice === "ollama"
+                                      ? !provider.available
+                                        ? "Ollama is not responding."
+                                        : provider.models.length
+                                          ? `${provider.models.length} models found.`
+                                          : "Service responds; install a model to continue."
+                                      : provider.available
+                                        ? "Codex found; sign-in and access are checked when you start."
+                                        : "Codex command not found on this device.";
+                              return (
+                                <label
+                                  className={`story-provider-choice${
+                                    providerId === providerChoice
+                                      ? " is-selected"
+                                      : ""
+                                  }`}
+                                  key={providerChoice}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="story-provider-choice"
+                                    value={providerChoice}
+                                    data-story-provider-choice={providerChoice}
+                                    checked={providerId === providerChoice}
+                                    onChange={() =>
+                                      changeStoryProvider(providerChoice)
+                                    }
+                                    disabled={generating || memoryQuerying}
+                                  />
+                                  <span className="story-provider-choice-copy">
+                                    <strong>
+                                      {providerChoice === "ollama"
+                                        ? "Ollama · on this device"
+                                        : "Codex app-server · signed-in account"}
+                                    </strong>
+                                    <small>
+                                      {providerChoice === "ollama"
+                                        ? "Local requests stay on this device."
+                                        : "Lorethra asks before sharing story context with Codex."}
+                                    </small>
+                                    <small className="story-provider-choice-status">
+                                      {choiceStatus}
+                                    </small>
+                                  </span>
+                                </label>
+                              );
+                            },
+                          )}
+                        </div>
+                      </fieldset>
+                      <details
+                        className="story-other-providers"
+                        open={otherStoryProvidersOpen}
+                        onToggle={(event) =>
+                          setOtherStoryProvidersOpen(
+                            event.currentTarget.open,
+                          )
+                        }
+                      >
+                        <summary>More providers</summary>
+                        <div className="story-other-providers-body">
+                          <p className="provider-note">
+                            Additional hosted APIs and local servers for users
+                            who want them. Hosted use may have separate terms
+                            or charges.
+                          </p>
+                          <label className="field-label">
+                            Other provider
+                            <select
+                              aria-label="Other story provider"
+                              value={
+                                providerId === "ollama" ||
+                                providerId === "codex"
+                                  ? ""
+                                  : providerId
+                              }
+                              onChange={(event) => {
+                                const nextId = event.target.value;
+                                if (nextId)
+                                  changeStoryProvider(
+                                    nextId as StoryProvider["id"],
+                                  );
+                              }}
+                              disabled={generating || memoryQuerying}
+                            >
+                              <option value="">
+                                Choose an advanced provider
                               </option>
-                            ))}
-                            {!storyProviders.length && (
-                              <option value="ollama">Ollama · local</option>
-                            )}
-                          </select>
-                        </label>
+                              {advancedStoryProviders
+                                .filter((provider) => !provider.local)
+                                .map((provider) => (
+                                  <option
+                                    key={provider.id}
+                                    value={provider.id}
+                                  >
+                                    {provider.label} · online
+                                  </option>
+                                ))}
+                              {advancedStoryProviders
+                                .filter((provider) => provider.local)
+                                .map((provider) => (
+                                  <option
+                                    key={provider.id}
+                                    value={provider.id}
+                                  >
+                                    {provider.label} · local server
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                        </div>
+                      </details>
+                      <div className="story-provider-fields">
                         <label className="field-label">
                           Model
                           <select

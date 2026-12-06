@@ -3031,7 +3031,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #85948c;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 400;
   text-align: right;
 }
@@ -3040,26 +3040,121 @@ body {
   gap: 10px;
   padding: 0 0 12px;
 }
+.story-provider-choice-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.story-provider-choice-group legend {
+  margin-bottom: 2px;
+  color: #d1ded6;
+  font-size: 14px;
+  font-weight: 600;
+}
+.story-provider-choice-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.story-provider-choice {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #303d38;
+  border-radius: 8px;
+  background: #131a1a;
+  cursor: pointer;
+}
+.story-provider-choice.is-selected {
+  border-color: #c99f68;
+  background: #1b211f;
+}
+.story-provider-choice:focus-within {
+  outline: 2px solid #e4b979;
+  outline-offset: 2px;
+}
+.story-provider-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #e4b979;
+}
+.story-provider-choice-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.story-provider-choice-copy strong {
+  color: #d1ded6;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.story-provider-choice-copy small {
+  color: #aebfb5;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.story-provider-choice-copy .story-provider-choice-status {
+  color: #d7b27e;
+}
+.story-other-providers {
+  border-top: 1px solid #293633;
+  padding-top: 8px;
+}
+.story-other-providers > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: #aebbb4;
+  font-size: 14px;
+}
+.story-other-providers-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.story-other-providers-body > .provider-note {
+  margin: 0;
+}
+.story-writing-settings .story-provider-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .story-writing-settings .provider-note,
 .story-writing-settings .field-note {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
+.story-writing-settings .field-label {
+  font-size: 14px;
+}
 .story-writing-settings .field-label select {
-  height: 40px;
+  min-height: 44px;
 }
 .story-writing-settings .secondary-button {
-  min-height: 40px;
-  font-size: 12px;
+  min-height: 44px;
+  font-size: 14px;
 }
 .story-writing-settings .story-advanced-options {
   border-top: 1px solid #293633;
   padding-top: 8px;
 }
 .story-writing-settings .story-advanced-options > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
   color: #aebbb4;
-  font-size: 12px;
+  font-size: 14px;
 }
 .story-compose-form > .primary-button {
   min-height: 46px;
@@ -3073,11 +3168,11 @@ body {
 .story-command-quick-actions .story-command-action {
   width: 100%;
   min-height: 44px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .story-command-quick-actions small {
   color: #aebfb5;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .story-compose-availability {
@@ -3090,10 +3185,14 @@ body {
 .story-compose-availability .story-provider-settings-action {
   justify-self: start;
   min-height: 44px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 @media (max-width: 760px) {
+  .story-provider-choice-list,
+  .story-writing-settings .story-provider-fields {
+    grid-template-columns: 1fr;
+  }
   .app-shell {
     display: block;
   }

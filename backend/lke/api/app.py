@@ -47,6 +47,7 @@ from lke.retrieval.story_memory import (
     select_story_memories,
     situation_dependency_revision,
     visible_story_npc_context,
+    visible_retry_npc_context,
 )
 from lke.story_images import LocalComfyUIProvider, StoryImageJobRunner
 
@@ -1366,17 +1367,44 @@ def create_app(
         if context["base_revision"] != body.expected_revision:
             raise ConflictError(f"Expected revision {body.expected_revision}; current revision is {context['base_revision']}")
         prefix = {**conversation, "turns": turns[:turns.index(preceding_user)]}
+        original_manifest = turns[target_index].get("context_manifest")
+        original_revision = original_manifest.get("base_revision") if isinstance(original_manifest, dict) else None
+        original_story = original_manifest.get("story") if isinstance(original_manifest, dict) else None
+        current_visible_npc_ids: set[str] | None = None
+        retry_npc_context: list[dict[str, Any]] | None = None
+        if type(original_revision) is int and isinstance(original_story, dict):
+            current_visible_npc_ids = set()
+            adventure = next(
+                (item for item in gateway.list_story_adventures(workspace_id, body.branch_id)
+                 if item["conversation_id"] == body.conversation_id),
+                None,
+            )
+            if adventure:
+                current_visible_npc_ids = {
+                    npc["npc_entity_id"]
+                    for npc in gateway.list_story_npcs(
+                        workspace_id, body.branch_id, adventure["adventure_id"],
+                    )
+                    if npc["review_status"] == "accepted"
+                }
+            retry_npc_context = visible_retry_npc_context(
+                original_story,
+                original_revision=original_revision,
+                current_visible_npc_ids=current_visible_npc_ids,
+            )
         story_context = _story_adventure_context(
             gateway, workspace_id, body.branch_id, body.conversation_id,
             preceding_user["narrative_order"], preceding_user["content"], turns=prefix["turns"],
             knowledge_revision=turns[target_index].get("context_revision"),
+            retrieval_visible_npcs=retry_npc_context,
         )
         if story_context:
             context["story"] = story_context
-        original_manifest = turns[target_index].get("context_manifest")
-        original_revision = original_manifest.get("base_revision") if isinstance(original_manifest, dict) else None
         if type(original_revision) is int:
-            context = restrict_retry_context(context, original_manifest, original_revision=original_revision)
+            context = restrict_retry_context(
+                context, original_manifest, original_revision=original_revision,
+                current_visible_npc_ids=current_visible_npc_ids,
+            )
             context["story_snapshot_revision"] = original_revision
             context["retry_of_manifest_id"] = original_manifest.get("manifest_id")
         else:
@@ -1755,6 +1783,7 @@ def _story_adventure_context(
     query: str = "",
     turns: list[dict[str, Any]] | None = None,
     knowledge_revision: int | None = None,
+    retrieval_visible_npcs: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     adventure = next(
         (item for item in gateway.list_story_adventures(workspace_id, branch_id)
@@ -1780,7 +1809,9 @@ def _story_adventure_context(
     story_turns = _story_context_turns(generation_history)
     npcs = gateway.list_story_npcs(workspace_id, branch_id, adventure["adventure_id"])
     visible_npcs = visible_story_npc_context(npcs, as_of_revision=knowledge_revision)
-    retrieval_query = expand_story_retrieval_query_with_npc_names(query, visible_npcs)
+    retrieval_query = expand_story_retrieval_query_with_npc_names(
+        query, visible_npcs if retrieval_visible_npcs is None else retrieval_visible_npcs,
+    )
     selected_memories = select_story_memories(
         memory_state["memories"],
         actor_entity_id=conversation["actor_entity_id"],

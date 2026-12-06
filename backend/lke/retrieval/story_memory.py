@@ -228,8 +228,26 @@ def memory_content_revision(memory: dict[str, Any], versions: list[dict[str, Any
     return basis
 
 
+def visible_retry_npc_context(
+    original_story: dict[str, Any],
+    *,
+    original_revision: int,
+    current_visible_npc_ids: set[str],
+) -> list[dict[str, Any]]:
+    """Keep saved NPC facts from the original turn when they remain accepted now."""
+    return [
+        item for item in original_story.get("public_npcs", [])
+        if isinstance(item, dict)
+        and isinstance(item.get("entity_id"), str)
+        and item["entity_id"] in current_visible_npc_ids
+        and item.get("created_revision", 0) <= original_revision
+        and item.get("updated_revision", 0) <= original_revision
+    ]
+
+
 def restrict_retry_context(
-    current: dict[str, Any], original: dict[str, Any], *, original_revision: int
+    current: dict[str, Any], original: dict[str, Any], *, original_revision: int,
+    current_visible_npc_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Keep a retry inside its recorded historical view and today's permissions."""
     original_claims = {
@@ -270,6 +288,17 @@ def restrict_retry_context(
                               ("open_threads", "thread_id"), ("public_npcs", "entity_id")):
         original_items = {item.get(identity_key): item for item in original_story.get(key, []) if isinstance(item, dict)}
         current_items = [item for item in current_story.get(key, []) if isinstance(item, dict)]
+        if key == "public_npcs" and current_visible_npc_ids is not None:
+            # The original manifest is the only durable snapshot of a public NPC
+            # profile at the historical turn. Keep those exact values when the
+            # same NPC is still accepted in this branch; later profile edits must
+            # not erase or replace what the original generation saw.
+            story[key] = visible_retry_npc_context(
+                original_story,
+                original_revision=original_revision,
+                current_visible_npc_ids=current_visible_npc_ids,
+            )
+            continue
         story[key] = [item for item in current_items if item.get(identity_key) in original_items
                       and item.get("created_revision", 0) <= original_revision
                       and item.get("updated_revision", 0) <= original_revision]

@@ -13,6 +13,7 @@ from lke.retrieval.story_memory import (
     select_story_episodes,
     select_story_memories,
     situation_dependency_revision,
+    visible_retry_npc_context,
 )
 
 
@@ -334,7 +335,10 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
             },
         }
 
-        result = restrict_retry_context(current, original, original_revision=10)
+        result = restrict_retry_context(
+            current, original, original_revision=10,
+            current_visible_npc_ids={"npc-old"},
+        )
 
         self.assertEqual(result["included"], original["included"][:1])
         self.assertEqual(result["excluded"][-1], {"claim_id": "new-fact", "reason": "not_in_original_turn_context"})
@@ -343,10 +347,30 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
         self.assertEqual(result["story"]["memories"], [])
         self.assertEqual(result["story"]["author_notes"], [])
         self.assertEqual(result["story"]["open_threads"], original["story"]["open_threads"])
-        self.assertEqual(result["story"]["public_npcs"], [])
+        self.assertEqual(result["story"]["public_npcs"], original["story"]["public_npcs"])
         self.assertEqual(result["story"]["approved_locations"], ["Harbor"])
         self.assertEqual(result["story"]["retrieved_episodes"], [])
         self.assertEqual(result["story"]["excluded_episode_count"], 1)
+
+    def test_retry_preserves_original_npc_snapshot_only_when_still_visible_and_historical(self):
+        original_story = {
+            "public_npcs": [
+                {"entity_id": "mira", "name": "Mira", "aliases": ["Moon Keeper"],
+                 "created_revision": 3, "updated_revision": 5},
+                {"entity_id": "rejected", "name": "The Ferryman", "aliases": ["Boatman"],
+                 "created_revision": 3, "updated_revision": 5},
+                {"entity_id": "future", "name": "The Star Reader", "aliases": ["Orin"],
+                 "created_revision": 12, "updated_revision": 12},
+            ],
+        }
+        retry_npcs = visible_retry_npc_context(
+            original_story,
+            original_revision=10,
+            current_visible_npc_ids={"mira", "future"},
+        )
+
+        self.assertEqual([item["entity_id"] for item in retry_npcs], ["mira"])
+        self.assertEqual(retry_npcs[0]["aliases"], ["Moon Keeper"])
 
     def test_retry_without_a_saved_story_snapshot_does_not_add_current_rpg_state(self):
         result = restrict_retry_context(

@@ -2,6 +2,13 @@
 
 This file is the readable change history for Lorethra. Entries dated 2026-10-29 through 2026-11-05 record implementation commits and their integration; they remain historical after merge. Current acceptance status is in [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and [ACCEPTANCE_MATRIX.md](docs/ACCEPTANCE_MATRIX.md). The earlier section moves dated implementation notes that previously lived in the acceptance matrix; those dated entries are historical snapshots and do not describe current-source validation.
 
+## 2026-12-06 — Clarify narrator choices and retry snapshots
+
+- Story Studio now presents local Ollama and the signed-in Codex app-server as the primary narrator choices. Additional hosted APIs and local servers remain available under **More providers**; model selection, Codex reasoning, external-provider consent, and retry behavior remain in the existing settings flow.
+- Provider discovery failures now direct the user to retry setup; **Set up narrator** focuses model choice when a provider is ready but has no selected model. Provider labels/help use at least 14px text and controls/disclosures target 44px.
+- Story retries now reuse the saved public NPC snapshot and aliases from the original turn when that NPC remains accepted in the selected branch. Later edits cannot replace the original version; pending/rejected or future NPC profiles stay out.
+- Fourteen focused memory-retrieval tests pass, including the historical NPC snapshot regression. The TypeScript/Vite build passes with a 591.57 kB main JavaScript chunk (155.82 kB gzip), above Vite's 500 kB advisory. Current-source browser, authenticated retry-route, keyboard/screen-reader, and live-provider acceptance remain open.
+
 ## 2026-11-24 — Add StoryScene participants and provenance
 
 - Preserve v1 scene history while adding the current v2 participant and interaction contract on SQLite schema v22. The canonical gateway validates branch-scoped character/NPC, approved location, visual asset, knowledge-scope, state, turn/edit, memory, context, and scene-history references; unknown participant state remains explicitly uncaptured.
