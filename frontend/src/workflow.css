@@ -3065,6 +3065,33 @@ body {
   min-height: 46px;
   font-size: 14px;
 }
+.story-command-quick-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.story-command-quick-actions .story-command-action {
+  width: 100%;
+  min-height: 44px;
+  font-size: 12px;
+}
+.story-command-quick-actions small {
+  color: #aebfb5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.story-compose-availability {
+  display: grid;
+  gap: 6px;
+}
+.story-compose-availability p {
+  margin: 0;
+}
+.story-compose-availability .story-provider-settings-action {
+  justify-self: start;
+  min-height: 44px;
+  font-size: 12px;
+}
 
 @media (max-width: 760px) {
   .app-shell {

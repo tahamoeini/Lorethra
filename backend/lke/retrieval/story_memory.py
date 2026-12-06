@@ -48,6 +48,104 @@ def normalize_story_terms(value: str) -> set[str]:
     return _terms(value)
 
 
+def visible_story_npc_context(
+    branch_npcs: list[dict[str, Any]],
+    *,
+    as_of_revision: int | None = None,
+) -> list[dict[str, Any]]:
+    """Return accepted NPC context from an already branch-scoped gateway read."""
+    return [
+        {
+            "entity_id": npc["npc_entity_id"],
+            "name": npc["label"],
+            "aliases": npc["aliases"],
+            "profile": npc["public_profile"],
+        }
+        for npc in branch_npcs
+        if npc["review_status"] == "accepted"
+        and (
+            as_of_revision is None
+            or (
+                npc["created_revision"] <= as_of_revision
+                and npc["updated_revision"] <= as_of_revision
+            )
+        )
+    ]
+
+
+def expand_story_retrieval_query_with_npc_names(
+    query: str,
+    visible_npcs: list[dict[str, Any]],
+    *,
+    max_npcs: int = 20,
+    max_extra_characters: int = 2_000,
+) -> str:
+    """Expand retrieval terms through unique names/aliases from authorized NPCs only.
+
+    Callers must supply profiles already filtered for branch, review status, and
+    requested revision. The returned query is for lexical retrieval only; it is
+    not a replacement for the user's direction or provider prompt.
+    """
+    query_tokens = _tokens(query)
+    if not query_tokens or not visible_npcs or max_npcs <= 0 or max_extra_characters <= 0:
+        return query
+
+    def find_sequence(tokens: tuple[str, ...]) -> int | None:
+        width = len(tokens)
+        for start in range(len(query_tokens) - width + 1):
+            if tuple(query_tokens[start : start + width]) == tokens:
+                return start
+        return None
+
+    owners_by_identifier: dict[tuple[str, ...], set[str]] = {}
+    display_by_identifier: dict[tuple[str, ...], str] = {}
+    identifiers_by_owner: dict[str, list[tuple[str, ...]]] = {}
+
+    for npc in visible_npcs:
+        entity_id = npc.get("entity_id")
+        if not isinstance(entity_id, str) or not entity_id:
+            continue
+        aliases = npc.get("aliases")
+        names = [npc.get("name"), *(aliases if isinstance(aliases, list) else [])]
+        for value in names:
+            if not isinstance(value, str):
+                continue
+            tokens = tuple(_tokens(value))
+            if not tokens:
+                continue
+            owners_by_identifier.setdefault(tokens, set()).add(entity_id)
+            display_by_identifier.setdefault(tokens, value.strip())
+            identifiers = identifiers_by_owner.setdefault(entity_id, [])
+            if tokens not in identifiers:
+                identifiers.append(tokens)
+
+    matched_owners: dict[str, int] = {}
+    for identifier, owners in owners_by_identifier.items():
+        if len(owners) != 1:
+            continue
+        position = find_sequence(identifier)
+        if position is None:
+            continue
+        owner = next(iter(owners))
+        matched_owners[owner] = min(position, matched_owners.get(owner, position))
+
+    extra_identifiers: list[str] = []
+    extra_keys: set[tuple[str, ...]] = set()
+    extra_characters = 0
+    for owner, _ in sorted(matched_owners.items(), key=lambda item: (item[1], item[0]))[:max_npcs]:
+        for identifier in identifiers_by_owner[owner]:
+            if len(owners_by_identifier[identifier]) != 1 or identifier in extra_keys:
+                continue
+            display = display_by_identifier[identifier]
+            if extra_characters + len(display) > max_extra_characters:
+                break
+            extra_identifiers.append(display)
+            extra_keys.add(identifier)
+            extra_characters += len(display)
+
+    return f"{query} {' '.join(extra_identifiers)}".strip() if extra_identifiers else query
+
+
 def _bm25_scores(documents: list[str], query_terms: set[str]) -> list[float]:
     """Score lexical relevance within an already permission-filtered candidate set."""
     if not documents or not query_terms:

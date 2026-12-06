@@ -207,6 +207,69 @@ class StoryRpgTests(unittest.TestCase):
         self.assertIn("A foggy fishing town", messages[0]["content"])
         self.assertNotIn("secretly a ghost", messages[0]["content"])
 
+    def test_story_retrieval_expands_only_accepted_npcs_visible_at_the_requested_revision(self):
+        branch_id = "adventure-a"
+        revision = self.adventure_revision
+        accepted_npc = self.command("alias-npc", revision, "create_story_npc", {
+            "adventure_id": "adventure-a", "npc_entity_id": "liora", "label": "Liora",
+            "aliases": ["Moon Keeper"], "public_profile": {}, "private_profile": {},
+            "review_status": "accepted",
+        }, branch=branch_id)
+        revision = accepted_npc["revision"]
+        accepted_memory = self.command("alias-memory", revision, "create_story_memory", {
+            "adventure_id": "adventure-a", "memory_id": "liora-promise", "kind": "event",
+            "content": "Liora promised to return before dawn.", "context_enabled": True,
+            "review_status": "accepted", "knowledge_scope": "shared", "source_turn_id": None,
+        }, branch=branch_id)
+        revision = accepted_memory["revision"]
+
+        context = _story_adventure_context(
+            self.gateway, self.workspace_id, branch_id, "conversation-adventure-a",
+            query="What did the moon keeper decide?",
+        )
+        self.assertEqual([item["memory_id"] for item in context["memories"]], ["liora-promise"])
+
+        pending_npc = self.command("pending-alias-npc", revision, "create_story_npc", {
+            "adventure_id": "adventure-a", "npc_entity_id": "borin", "label": "Borin",
+            "aliases": ["Shadow Scribe"], "public_profile": {}, "private_profile": {},
+            "review_status": "proposed",
+        }, branch=branch_id)
+        revision = pending_npc["revision"]
+        pending_memory = self.command("pending-alias-memory", revision, "create_story_memory", {
+            "adventure_id": "adventure-a", "memory_id": "borin-route", "kind": "event",
+            "content": "Borin escaped by the eastern road.", "context_enabled": True,
+            "review_status": "accepted", "knowledge_scope": "shared", "source_turn_id": None,
+        }, branch=branch_id)
+        revision = pending_memory["revision"]
+
+        context = _story_adventure_context(
+            self.gateway, self.workspace_id, branch_id, "conversation-adventure-a",
+            query="Where did the shadow scribe go?",
+        )
+        self.assertNotIn("borin", {npc["entity_id"] for npc in context["public_npcs"]})
+        borin_memory = next(item for item in context["memories"] if item["memory_id"] == "borin-route")
+        self.assertEqual(borin_memory["selection_score"], 0)
+
+        future_memory = self.command("future-alias-memory", revision, "create_story_memory", {
+            "adventure_id": "adventure-a", "memory_id": "orin-departure", "kind": "event",
+            "content": "Orin left at dawn.", "context_enabled": True,
+            "review_status": "accepted", "knowledge_scope": "shared", "source_turn_id": None,
+        }, branch=branch_id)
+        revision_before_future_npc = future_memory["revision"]
+        self.command("future-alias-npc", revision_before_future_npc, "create_story_npc", {
+            "adventure_id": "adventure-a", "npc_entity_id": "orin", "label": "Orin",
+            "aliases": ["Star Reader"], "public_profile": {}, "private_profile": {},
+            "review_status": "accepted",
+        }, branch=branch_id)
+
+        historical_context = _story_adventure_context(
+            self.gateway, self.workspace_id, branch_id, "conversation-adventure-a",
+            query="Where did the star reader go?", knowledge_revision=revision_before_future_npc,
+        )
+        self.assertNotIn("orin", {npc["entity_id"] for npc in historical_context["public_npcs"]})
+        orin_memory = next(item for item in historical_context["memories"] if item["memory_id"] == "orin-departure")
+        self.assertEqual(orin_memory["selection_score"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

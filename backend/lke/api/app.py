@@ -40,11 +40,13 @@ from lke.ops.backup import BackupError, MAX_BACKUP_ARCHIVE_BYTES, create_backup,
 from lke.retrieval import ContextCompiler
 from lke.retrieval.story_memory import (
     bounded_story_history,
+    expand_story_retrieval_query_with_npc_names,
     normalize_story_terms,
     restrict_retry_context,
     select_story_episodes,
     select_story_memories,
     situation_dependency_revision,
+    visible_story_npc_context,
 )
 from lke.story_images import LocalComfyUIProvider, StoryImageJobRunner
 
@@ -1776,11 +1778,14 @@ def _story_adventure_context(
     memory_state = gateway.get_story_memories(workspace_id, branch_id, adventure["adventure_id"])
     generation_history = conversation["turns"] if turns is None else turns
     story_turns = _story_context_turns(generation_history)
+    npcs = gateway.list_story_npcs(workspace_id, branch_id, adventure["adventure_id"])
+    visible_npcs = visible_story_npc_context(npcs, as_of_revision=knowledge_revision)
+    retrieval_query = expand_story_retrieval_query_with_npc_names(query, visible_npcs)
     selected_memories = select_story_memories(
         memory_state["memories"],
         actor_entity_id=conversation["actor_entity_id"],
         as_of_narrative_order=as_of_narrative_order,
-        query=query,
+        query=retrieval_query,
         source_turns=story_turns,
         situation_revision=situation_dependency_revision(story_turns, sheet, memory_state["threads"]),
         memory_history=memory_state["history"],
@@ -1789,14 +1794,8 @@ def _story_adventure_context(
     episode_recall = select_story_episodes(
         story_turns,
         as_of_narrative_order=as_of_narrative_order,
-        query=query,
+        query=retrieval_query,
     )
-    npcs = gateway.list_story_npcs(workspace_id, branch_id, adventure["adventure_id"])
-    visible_npcs = [
-        {"entity_id": npc["npc_entity_id"], "name": npc["label"], "aliases": npc["aliases"], "profile": npc["public_profile"]}
-        for npc in npcs if npc["review_status"] == "accepted"
-        and (knowledge_revision is None or (npc["created_revision"] <= knowledge_revision and npc["updated_revision"] <= knowledge_revision))
-    ]
     locations = pinned_world["content"].get("locations", [])
     if not isinstance(locations, list):
         locations = []

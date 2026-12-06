@@ -4660,6 +4660,7 @@ function StoryPage({
       : STORY_TURN_PAGE_SIZE;
   const adventureToolsRef = useRef<HTMLElement | null>(null);
   const adventureToolsOpenerRef = useRef<HTMLButtonElement | null>(null);
+  const storyWritingSettingsRef = useRef<HTMLDetailsElement | null>(null);
   const pendingStoryRequest = useRef<{
     fingerprint: string;
     body: string;
@@ -5634,6 +5635,18 @@ function StoryPage({
       if (requestNumber === storyProviderDiscoveryRequest.current)
         setStoryProviderStatusLoading(false);
     }
+  }
+
+  function openStoryProviderSettings() {
+    const settings = storyWritingSettingsRef.current;
+    if (!settings) return;
+    settings.open = true;
+    if (!storyProviderStatusLoaded) void loadStoryProviders();
+    window.requestAnimationFrame(() => {
+      settings
+        .querySelector<HTMLSelectElement>('select[aria-label="AI provider"]')
+        ?.focus();
+    });
   }
 
   async function preview() {
@@ -13006,8 +13019,23 @@ function StoryPage({
                     <p className="field-note">
                       Use <code>@teller continue</code> to advance the story, or <code>@teller fix [correction]</code> to revise the latest narrator response after a history preview. <code>@create-image [prompt]</code> and <code>@create-image --local [prompt]</code> queue a local image; bare <code>@create-image</code> prepares an editable prompt from the visible scene. <code>@create-video [prompt]</code> is recognized but unavailable: local Wan 2.2 files exist, but video jobs are not connected or validated here, and current I2V flows take one starting image only (no <code>--first</code>/<code>--last</code> pair).
                     </p>
+                    <div className="story-command-quick-actions">
+                      <button
+                        className="secondary-button story-command-action"
+                        type="button"
+                        disabled={!activeAdventure || generating || busy}
+                        onClick={() => void generateStoryTurn(undefined, "@create-image")}
+                      >
+                        Prepare a scene image
+                      </button>
+                      <small>
+                        Opens Image Studio with an editable prompt based on the latest visible narrator turn. Nothing is sent until you review the prompt and choose to create the image.
+                      </small>
+                    </div>
                   </details>
                   <details
+                    ref={storyWritingSettingsRef}
+                    id="story-provider-settings"
                     className="story-writing-settings"
                     onToggle={(event) => {
                       if (
@@ -13267,13 +13295,19 @@ function StoryPage({
                     The narrator can move other characters or events forward while your hero stays under your control.
                   </p>
                   {!generating && storyComposerAvailabilityMessage && (
-                    <p
-                      className="provider-note story-compose-availability"
-                      id="story-compose-availability"
-                      role="status"
-                    >
-                      {storyComposerAvailabilityMessage}
-                    </p>
+                    <div className="provider-note story-compose-availability">
+                      <p id="story-compose-availability" role="status">
+                        {storyComposerAvailabilityMessage}
+                      </p>
+                      <button
+                        className="secondary-button story-provider-settings-action"
+                        type="button"
+                        aria-controls="story-provider-settings"
+                        onClick={openStoryProviderSettings}
+                      >
+                        Set up narrator
+                      </button>
+                    </div>
                   )}
                   {generating && (
                     <button
