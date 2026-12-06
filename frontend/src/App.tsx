@@ -6133,7 +6133,7 @@ function StoryPage({
       return;
     }
     if (/^@create-video\b/i.test(currentPrompt)) {
-      setStoryError("Video generation is not available yet. No validated local video workflow is configured, so no job was queued.");
+      setStoryError("Video is not ready here. Wan 2.2 workflow files exist, but Lorethra has no validated video job path for this 4 GiB GPU; no job was queued.");
       return;
     }
     if (!model || !storyProviderAvailable) {
@@ -6196,8 +6196,10 @@ function StoryPage({
       pendingStoryRequest.current = null;
       if (!storyMounted.current) return;
       setConversation(generated.conversation);
-      storyPromptRef.current = "";
-      setStoryPromptResetKey((current) => current + 1);
+      if (promptOverride === undefined) {
+        storyPromptRef.current = "";
+        setStoryPromptResetKey((current) => current + 1);
+      }
       onRevisionChange(generated.revision);
       await onRefresh();
       if (!storyMounted.current) return;
@@ -12999,9 +13001,12 @@ function StoryPage({
                       onDraftChange={updateStoryPrompt}
                     />
                   </label>
-                  <p className="field-note">
-                    Use <code>@teller fix [correction]</code> to correct the latest narrator response. Lorethra previews the history impact before replacing it.
-                  </p>
+                  <details className="story-command-help">
+                    <summary>More story actions</summary>
+                    <p className="field-note">
+                      Use <code>@teller continue</code> to advance the story, or <code>@teller fix [correction]</code> to revise the latest narrator response after a history preview. <code>@create-image [prompt]</code> and <code>@create-image --local [prompt]</code> queue a local image; bare <code>@create-image</code> prepares an editable prompt from the visible scene. <code>@create-video [prompt]</code> is recognized but unavailable: local Wan 2.2 files exist, but video jobs are not connected or validated here, and current I2V flows take one starting image only (no <code>--first</code>/<code>--last</code> pair).
+                    </p>
+                  </details>
                   <details
                     className="story-writing-settings"
                     onToggle={(event) => {

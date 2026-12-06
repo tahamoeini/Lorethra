@@ -684,7 +684,7 @@ def _command_request_hash(request: dict[str, Any]) -> str:
         stable_payload.pop("context_manifest", None)
         stable_payload.pop("automatic_mechanic_check", None)
         stable_request["payload"] = stable_payload
-    if stable_request["command_type"] == "edit_story_turn" and stable_request["payload"].get("provider") == "ollama":
+    if stable_request["command_type"] == "edit_story_turn" and "provider" in stable_request["payload"]:
         stable_payload = dict(stable_request["payload"])
         stable_payload.pop("content", None)
         stable_payload.pop("context_manifest_id", None)
