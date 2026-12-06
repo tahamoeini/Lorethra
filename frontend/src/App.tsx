@@ -4624,6 +4624,10 @@ function StoryPage({
   const [adventureToolsOpen, setAdventureToolsOpen] = useState(false);
   const [adventureToolTab, setAdventureToolTab] =
     useState<AdventureToolTab>("character");
+  const [imageCommandRequest, setImageCommandRequest] = useState<{
+    requestId: string;
+    prompt: string | null;
+  } | null>(null);
   const [pendingReviewTargetId, setPendingReviewTargetId] = useState("");
   const [rpgCharacterDetailsOpen, setRpgCharacterDetailsOpen] = useState(false);
   const [rpgProposalReviewOpen, setRpgProposalReviewOpen] = useState(false);
@@ -6061,19 +6065,79 @@ function StoryPage({
     }
   }
 
-  async function generateStoryTurn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function generateStoryTurn(
+    event?: FormEvent<HTMLFormElement>,
+    promptOverride?: string,
+  ) {
+    event?.preventDefault();
     if (
       !conversation ||
       generating ||
-      busy ||
-      !model ||
-      !storyProviderAvailable
+      busy
     )
       return;
-    const currentPrompt = storyPromptRef.current.trim();
+    const currentPrompt = (promptOverride ?? storyPromptRef.current).trim();
+    if (/^@teller\s+fix(?:\s*this)?\s*$/i.test(currentPrompt)) {
+      setStoryError("Add the correction after @teller fix, for example: @teller fix the gate was already open.");
+      return;
+    }
     if (!currentPrompt) {
       setStoryError("Write what your hero does or says before continuing.");
+      return;
+    }
+    const tellerFix = currentPrompt.match(/^@teller\s+fix(?:\s*this)?\s+([\s\S]+)$/i);
+    if (tellerFix) {
+      if (!model || !storyProviderAvailable) {
+        setStoryError("Choose a ready story provider and model before using @teller fix.");
+        return;
+      }
+      if (!activeAdventure) {
+        setStoryError("@teller fix is available in a saved adventure so Lorethra can preview its history impact.");
+        return;
+      }
+      const activeTurns = conversation.turns.filter(
+        (turn) =>
+          turn.status === "active" &&
+          turn.metadata?.context_excluded !== true,
+      );
+      const latestActiveTurn = activeTurns[activeTurns.length - 1];
+      if (!latestActiveTurn || latestActiveTurn.role !== "assistant") {
+        setStoryError("@teller fix needs the latest active turn to be a narrator response. Your story and correction are unchanged.");
+        return;
+      }
+      await retryStoryTurn(latestActiveTurn, tellerFix[1].trim());
+      return;
+    }
+    const createImageCommand = currentPrompt.match(
+      /^@create-image(?:\s+--local)?(?:\s+([\s\S]*))?$/i,
+    );
+    if (createImageCommand) {
+      if (!activeAdventure) {
+        setStoryError("Image commands need a saved adventure. Create or open one, then try again.");
+        return;
+      }
+      const imagePrompt = createImageCommand[1]?.trim() || null;
+      setImageCommandRequest({
+        requestId: newId("image-command"),
+        prompt: imagePrompt,
+      });
+      setAdventureToolsOpen(true);
+      setAdventureToolTab("more");
+      storyPromptRef.current = "";
+      setStoryPromptResetKey((key) => key + 1);
+      setStoryError("");
+      return;
+    }
+    if (/^@create-image\s+--/i.test(currentPrompt)) {
+      setStoryError("Only @create-image --local is supported. Configure local ComfyUI in Adventure details & tools.");
+      return;
+    }
+    if (/^@create-video\b/i.test(currentPrompt)) {
+      setStoryError("Video generation is not available yet. No validated local video workflow is configured, so no job was queued.");
+      return;
+    }
+    if (!model || !storyProviderAvailable) {
+      setStoryError("Choose a ready story provider and model before continuing.");
       return;
     }
     if (!ensureExternalProviderConsent(providerId)) {
@@ -6186,6 +6250,7 @@ function StoryPage({
   async function confirmStoryTurnChange(
     turn: StoryConversation["turns"][number],
     action: "edit" | "delete",
+    correction?: string,
   ) {
     if (!conversation) return false;
     if (!activeAdventure) {
@@ -6205,6 +6270,9 @@ function StoryPage({
     const lines = [
       `${action === "delete" ? "Hide" : "Change"} this turn and replace or hide ${preview.turns_to_replace_or_hide} active turn${preview.turns_to_replace_or_hide === 1 ? "" : "s"}? Earlier versions remain in history.`,
     ];
+    if (correction) {
+      lines.push(`Apply this player correction to the replacement passage:\n\n${correction}`);
+    }
     if (!preview.state_reconstructed) {
       lines.push(
         "The saved RPG history is incomplete, so the preview cannot calculate the resulting character sheet.",
@@ -6261,7 +6329,10 @@ function StoryPage({
     return window.confirm(lines.join("\n\n"));
   }
 
-  async function retryStoryTurn(turn: StoryConversation["turns"][number]) {
+  async function retryStoryTurn(
+    turn: StoryConversation["turns"][number],
+    correction?: string,
+  ) {
     if (
       !conversation ||
       !activeAdventure ||
@@ -6277,7 +6348,7 @@ function StoryPage({
       return;
     }
     try {
-      if (!(await confirmStoryTurnChange(turn, "edit"))) return;
+      if (!(await confirmStoryTurnChange(turn, "edit", correction))) return;
     } catch (previewError) {
       setStoryError(
         previewError instanceof Error
@@ -6312,11 +6383,16 @@ function StoryPage({
             ...(effectiveCodexReasoningEffort
               ? { reasoning_effort: effectiveCodexReasoningEffort }
               : {}),
+            ...(correction ? { correction } : {}),
           }),
         },
       );
       setConversation(result.conversation);
       onRevisionChange(result.revision);
+      if (correction) {
+        storyPromptRef.current = "";
+        setStoryPromptResetKey((key) => key + 1);
+      }
       await onRefresh();
       await loadConversations(result.conversation_id);
     } catch (retryError) {
@@ -12923,6 +12999,9 @@ function StoryPage({
                       onDraftChange={updateStoryPrompt}
                     />
                   </label>
+                  <p className="field-note">
+                    Use <code>@teller fix [correction]</code> to correct the latest narrator response. Lorethra previews the history impact before replacing it.
+                  </p>
                   <details
                     className="story-writing-settings"
                     onToggle={(event) => {
@@ -13164,6 +13243,24 @@ function StoryPage({
                     {generating ? "Writing your story…" : "Continue story"}{" "}
                     <span>✳</span>
                   </button>
+                  <button
+                    className="secondary-button full-button"
+                    type="button"
+                    disabled={
+                      generating ||
+                      busy ||
+                      !storyProviderAvailable ||
+                      !model.trim()
+                    }
+                    onClick={() =>
+                      void generateStoryTurn(undefined, "@teller continue")
+                    }
+                  >
+                    Let the narrator advance the scene
+                  </button>
+                  <p className="field-note">
+                    The narrator can move other characters or events forward while your hero stays under your control.
+                  </p>
                   {!generating && storyComposerAvailabilityMessage && (
                     <p
                       className="provider-note story-compose-availability"
@@ -15357,6 +15454,12 @@ function StoryPage({
                         npcs={studioData.npcs}
                         turns={conversation?.turns || []}
                         visualProfiles={studioData.visual_profiles}
+                        imageCommandRequest={imageCommandRequest}
+                        onImageCommandHandled={(requestId) =>
+                          setImageCommandRequest((current) =>
+                            current?.requestId === requestId ? null : current,
+                          )
+                        }
                         onRevisionChange={onRevisionChange}
                       />
                       <p className="field-note">

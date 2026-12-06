@@ -1,4 +1,4 @@
-import { FormEvent, memo, useEffect, useMemo, useState } from "react";
+import { FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   newId,
   request,
@@ -20,6 +20,8 @@ type Props = {
   npcs: StoryNpc[];
   turns: StoryTurn[];
   visualProfiles: StoryVisualProfile[];
+  imageCommandRequest: { requestId: string; prompt: string | null } | null;
+  onImageCommandHandled: (requestId: string) => void;
   onRevisionChange: (revision: number) => void;
 };
 
@@ -34,6 +36,8 @@ function StoryImageWorkspaceView({
   npcs,
   turns,
   visualProfiles,
+  imageCommandRequest,
+  onImageCommandHandled,
   onRevisionChange,
 }: Props) {
   const [capabilities, setCapabilities] = useState<StoryImageCapabilities | null>(null);
@@ -55,10 +59,22 @@ function StoryImageWorkspaceView({
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<CandidatePreview | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [pendingCommandImage, setPendingCommandImage] = useState<{
+    requestId: string;
+    target: string;
+    prompt: string;
+  } | null>(null);
+  const handledCommandRequest = useRef("");
+  const queuedCommandRequest = useRef("");
 
   const basePath = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/story/adventures/${encodeURIComponent(adventure.adventure_id)}`;
   const sceneTurns = useMemo(
-    () => turns.filter((turn) => turn.role === "assistant" && turn.status === "active"),
+    () => turns.filter(
+      (turn) =>
+        turn.role === "assistant" &&
+        turn.status === "active" &&
+        turn.metadata?.context_excluded !== true,
+    ),
     [turns],
   );
   const targetKind = target.startsWith("scene:") ? "scene" : "character";
@@ -82,6 +98,45 @@ function StoryImageWorkspaceView({
     setNotice("");
     setPreview(null);
   }, [adventure.adventure_id, adventure.actor_entity_id]);
+
+  useEffect(() => {
+    if (
+      !enabled ||
+      !imageCommandRequest ||
+      handledCommandRequest.current === imageCommandRequest.requestId
+    )
+      return;
+    handledCommandRequest.current = imageCommandRequest.requestId;
+    const latestScene = sceneTurns[sceneTurns.length - 1];
+    const targetValue = latestScene
+      ? `scene:${latestScene.turn_id}`
+      : `character:${adventure.actor_entity_id}`;
+    setTarget(targetValue);
+    setError("");
+    if (imageCommandRequest.prompt === null) {
+      if (!latestScene) {
+        setDirection("");
+        setError("There is no visible narrator scene to use yet. Write a prompt or continue the story first.");
+      } else {
+        setDirection(`Illustration of the current scene: ${latestScene.content}`.slice(0, 4000));
+        setNotice("Scene prompt prepared from the latest visible narrator turn. Review it, then create the image.");
+      }
+    } else {
+      setDirection(imageCommandRequest.prompt);
+      setPendingCommandImage({
+        requestId: imageCommandRequest.requestId,
+        target: targetValue,
+        prompt: imageCommandRequest.prompt,
+      });
+    }
+    onImageCommandHandled(imageCommandRequest.requestId);
+  }, [
+    adventure.actor_entity_id,
+    enabled,
+    imageCommandRequest,
+    onImageCommandHandled,
+    sceneTurns,
+  ]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -132,14 +187,37 @@ function StoryImageWorkspaceView({
     }
   }
 
-  async function createImages(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!capabilities?.available || !targetId || !fullPrompt.trim() || promptTooLong) return;
+  async function queueImageJob(targetValue: string, promptValue: string, idempotencyKey: string) {
+    const commandTargetKind = targetValue.startsWith("scene:") ? "scene" : "character";
+    const commandTargetId = targetValue.slice(targetValue.indexOf(":") + 1);
+    const commandProfile = commandTargetKind === "character"
+      ? visualProfiles.find((profile) => profile.entity_id === commandTargetId)
+      : undefined;
+    const commandProfilePrompt = [
+      commandProfile?.appearance,
+      commandProfile?.distinguishing_features,
+      commandProfile?.style_guidance,
+    ].filter((part) => part?.trim()).join(". ");
+    const promptToSend = [commandProfilePrompt, promptValue].filter((part) => part.trim()).join(". ");
+    if (!capabilities?.available || !commandTargetId || !promptToSend.trim()) {
+      setError(capabilities?.message || "Local ComfyUI is not ready to create this image.");
+      return;
+    }
+    if (promptToSend.length > 4000) {
+      setError("The combined image prompt exceeds 4,000 characters. Shorten it before generating.");
+      return;
+    }
     setLoading(true);
     setError("");
     setNotice("");
     const settings: Record<string, string | number> = { width, height, steps, cfg };
-    if (model) settings.checkpoint = model;
+    const selectedModel = model && capabilities.models.includes(model)
+      ? model
+      : capabilities.models[0];
+    if (selectedModel) {
+      settings.checkpoint = selectedModel;
+      setModel(selectedModel);
+    }
     if (seed.trim()) settings.seed = Number(seed);
     try {
       await request(`${basePath}/image-jobs`, {
@@ -147,23 +225,62 @@ function StoryImageWorkspaceView({
         body: JSON.stringify({
           branch_id: branchId,
           expected_revision: revision,
-          idempotency_key: newId("image"),
-          purpose: targetKind === "character" ? "portrait" : "scene",
-          target_kind: targetKind,
-          target_id: targetId,
-          prompt: fullPrompt,
+          idempotency_key: idempotencyKey,
+          purpose: commandTargetKind === "character" ? "portrait" : "scene",
+          target_kind: commandTargetKind,
+          target_id: commandTargetId,
+          prompt: promptToSend,
           negative_prompt: negativePrompt,
           settings,
           frame_count: frameCount,
         }),
       });
-      setNotice("Added to the local image queue. Nothing will be attached until you choose Keep image.");
+      setNotice(`Added to the local image queue${selectedModel ? ` with ${selectedModel}` : ""}. Nothing will be attached until you choose Keep image.`);
       setRefreshVersion((version) => version + 1);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "The local image request could not be queued.");
     } finally {
       setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    if (!enabled || !pendingCommandImage || !capabilities) return;
+    if (queuedCommandRequest.current === pendingCommandImage.requestId) return;
+    queuedCommandRequest.current = pendingCommandImage.requestId;
+    if (!capabilities.available) {
+      setError(capabilities.message || "Local ComfyUI is not ready to create this image.");
+      setPendingCommandImage(null);
+      return;
+    }
+    void queueImageJob(
+      pendingCommandImage.target,
+      pendingCommandImage.prompt,
+      pendingCommandImage.requestId,
+    ).finally(() => setPendingCommandImage(null));
+  }, [
+    basePath,
+    branchId,
+    capabilities,
+    cfg,
+    enabled,
+    frameCount,
+    height,
+    model,
+    negativePrompt,
+    pendingCommandImage,
+    queueImageJob,
+    revision,
+    seed,
+    steps,
+    visualProfiles,
+    width,
+  ]);
+
+  async function createImages(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!targetId || !fullPrompt.trim() || promptTooLong) return;
+    await queueImageJob(target, direction, newId("image"));
   }
 
   async function stopQueuedFrames(jobId: string) {

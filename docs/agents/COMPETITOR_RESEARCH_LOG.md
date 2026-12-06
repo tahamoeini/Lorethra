@@ -2,6 +2,18 @@
 
 Inspection date: 2026-10-23. This log records publicly visible features and claims to inform a local-first Story Studio plan. It is not a benchmark, endorsement or implementation specification. Repository code was inspected read-only. MNO settings screens were opened without changing preferences; no game, world, account or generated media was created.
 
+## Live MNO first-use, provider, and backup review (2026-12-06)
+
+**Evidence:** [Live MNO RPG Engine](https://perchance.org/mnoengine), inspected through the visible accessibility tree and Settings panels on 2026-12-06. No adventure was started, no settings were changed, and no media was generated.
+
+The home screen offered **Begin Your Adventure**, **Create World**, and **Import World**, and included the separate Worlds, Adventures, Explore, and Settings sections. The shown library contained two bundled worlds. MNO describes itself as a game master with checks, stats, trackers, a map, and NPCs. This inspection confirmed only those visible product descriptions and controls.
+
+The text-model menu showed Perchance AI, OpenAI, DeepSeek, OpenRouter, BeaverNet, Venice, and local Ollama. The image-model menu showed Perchance AI, OpenAI, OpenRouter, Venice, ComfyUI, and InvokeAI, plus a global guidance-scale slider. These are visible configured options, not verified quality, price, privacy, or successful generation results.
+
+The Data & Backup panel offered backup download, merge restore, and replace-all restore. It states that backup includes the creator code and that replace-all clears local data before restoring. The page also says story data lives in browser storage. Persistent storage was off in this inspected browser session and MNO warned that the browser might clear the data. This is a property of the session used for inspection, not a general persistence test.
+
+**Lorethra fit:** The concise three-action entry screen and explicit local-data notice are useful comparisons. Lorethra already has resume-first libraries, import/export, branch isolation, and local backup/restore foundations. Preserve Lorethra's gateway, revision, review, and private-data contracts. The current platform plan records open novice, accessibility, provider, live-generation, and installed-desktop acceptance work. Neither this inspection nor the Stitch export proves that Lorethra's comparable experience is usable by a novice.
+
 ## Gemini Storybook
 
 **Evidence:** [Official Storybook page](https://gemini.google/overview/storybook/) and its FAQ.
