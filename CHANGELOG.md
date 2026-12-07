@@ -9,6 +9,12 @@ This file is the readable change history for Lorethra. Entries dated 2026-10-29 
 - Story retries now reuse the saved public NPC snapshot and aliases from the original turn when that NPC remains accepted in the selected branch. Later edits cannot replace the original version; pending/rejected or future NPC profiles stay out.
 - Fourteen focused memory-retrieval tests pass, including the historical NPC snapshot regression. The TypeScript/Vite build passes with a 591.57 kB main JavaScript chunk (155.82 kB gzip), above Vite's 500 kB advisory. Current-source browser, authenticated retry-route, keyboard/screen-reader, and live-provider acceptance remain open.
 
+## 2026-12-07 — Harden story command parsing and reconcile media gates
+
+- Extract teller-correction, image-command, and video-command detection into a focused frontend module. Confirm `@teller fixthis`, `@teller fix this`, and `@teller fix` forms; reject unsupported image options such as `--cloud` before they reach the image queue; detect requested video spellings and keep them on the disabled path.
+- Update composer help to show the requested `@create-video` first/last syntax while stating video is disabled and unqueued. Update the project plan with the exact local Wan 2.1 FLF2V candidate, missing weights, partial license review, and remaining 4 GiB/runtime/recovery gates.
+- `npm run test:story-commands` passes. `npm run build` passes with a 591.96 kB main JavaScript chunk (155.91 kB gzip), above Vite's 500 kB advisory. Current-source browser, live provider, image generation, and video runtime acceptance remain open.
+
 ## 2026-11-24 — Add StoryScene participants and provenance
 
 - Preserve v1 scene history while adding the current v2 participant and interaction contract on SQLite schema v22. The canonical gateway validates branch-scoped character/NPC, approved location, visual asset, knowledge-scope, state, turn/edit, memory, context, and scene-history references; unknown participant state remains explicitly uncaptured.

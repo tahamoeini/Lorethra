@@ -14,6 +14,11 @@ import {
 } from "react";
 import { ApiError } from "./api";
 import { buildStoryExport } from "./storyExport";
+import {
+  isStoryVideoCommand,
+  parseStoryImageCommand,
+  parseTellerFixCommand,
+} from "./storyCommands";
 import { StoryImageWorkspace } from "./storyImages";
 import { StorySceneStudio } from "./storyScenes";
 import {
@@ -6126,7 +6131,8 @@ function StoryPage({
     )
       return;
     const currentPrompt = (promptOverride ?? storyPromptRef.current).trim();
-    if (/^@teller\s+fix(?:\s*this)?\s*$/i.test(currentPrompt)) {
+    const parsedTellerFix = parseTellerFixCommand(currentPrompt);
+    if (parsedTellerFix?.kind === "empty") {
       setStoryError("Add the correction after @teller fix, for example: @teller fix the gate was already open.");
       return;
     }
@@ -6134,8 +6140,7 @@ function StoryPage({
       setStoryError("Write what your hero does or says before continuing.");
       return;
     }
-    const tellerFix = currentPrompt.match(/^@teller\s+fix(?:\s*this)?\s+([\s\S]+)$/i);
-    if (tellerFix) {
+    if (parsedTellerFix?.kind === "fix") {
       if (!model || !storyProviderAvailable) {
         setStoryError("Choose a ready story provider and model before using @teller fix.");
         return;
@@ -6154,18 +6159,20 @@ function StoryPage({
         setStoryError("@teller fix needs the latest active turn to be a narrator response. Your story and correction are unchanged.");
         return;
       }
-      await retryStoryTurn(latestActiveTurn, tellerFix[1].trim());
+      await retryStoryTurn(latestActiveTurn, parsedTellerFix.correction);
       return;
     }
-    const createImageCommand = currentPrompt.match(
-      /^@create-image(?:\s+--local)?(?:\s+([\s\S]*))?$/i,
-    );
+    const createImageCommand = parseStoryImageCommand(currentPrompt);
     if (createImageCommand) {
+      if (createImageCommand.kind === "unsupported-option") {
+        setStoryError("Only @create-image --local is supported. Remove the unsupported image option or open Image Studio for available settings.");
+        return;
+      }
       if (!activeAdventure) {
         setStoryError("Image commands need a saved adventure. Create or open one, then try again.");
         return;
       }
-      const imagePrompt = createImageCommand[1]?.trim() || null;
+      const imagePrompt = createImageCommand.prompt;
       setImageCommandRequest({
         requestId: newId("image-command"),
         prompt: imagePrompt,
@@ -6177,12 +6184,8 @@ function StoryPage({
       setStoryError("");
       return;
     }
-    if (/^@create-image\s+--/i.test(currentPrompt)) {
-      setStoryError("Only @create-image --local is supported. Configure local ComfyUI in Adventure details & tools.");
-      return;
-    }
-    if (/^@create-video\b/i.test(currentPrompt)) {
-      setStoryError("Video is not ready here. Wan 2.2 workflow files exist, but Lorethra has no validated video job path for this 4 GiB GPU; no job was queued.");
+    if (isStoryVideoCommand(currentPrompt)) {
+      setStoryError("Video generation is not enabled. Lorethra has no validated video workflow for this device, so nothing was queued.");
       return;
     }
     if (!model || !storyProviderAvailable) {
@@ -13053,7 +13056,7 @@ function StoryPage({
                   <details className="story-command-help">
                     <summary>More story actions</summary>
                     <p className="field-note">
-                      Use <code>@teller continue</code> to advance the story, or <code>@teller fix [correction]</code> to revise the latest narrator response after a history preview. <code>@create-image [prompt]</code> and <code>@create-image --local [prompt]</code> queue a local image; bare <code>@create-image</code> prepares an editable prompt from the visible scene. <code>@create-video [prompt]</code> is recognized but unavailable: local Wan 2.2 files exist, but video jobs are not connected or validated here, and current I2V flows take one starting image only (no <code>--first</code>/<code>--last</code> pair).
+                      Use <code>@teller continue</code> to advance the story, or <code>@teller fixthis [correction]</code> (also <code>@teller fix [correction]</code>) to revise the latest narrator response after a history preview. <code>@create-image [prompt]</code> and <code>@create-image --local [prompt]</code> queue a local image; bare <code>@create-image</code> prepares an editable prompt from the visible scene. <code>@create-video [prompt]</code> or <code>@create-video --first [image ref] --last [image ref] [prompt]</code> is recognized but unavailable: no validated video workflow is connected, so Lorethra does not queue a job.
                     </p>
                     <div className="story-command-quick-actions">
                       <button

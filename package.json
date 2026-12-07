@@ -7,6 +7,7 @@
     "dev": "vite --config frontend/vite.config.ts",
     "build": "tsc --noEmit -p frontend/tsconfig.json && vite build --config frontend/vite.config.ts",
     "test:story-export": "node tests/story-export.mjs",
+    "test:story-commands": "node tests/story-commands.mjs",
     "preview": "vite preview --config frontend/vite.config.ts",
     "tauri": "cd apps/desktop && tauri dev",
     "tauri:dev": "cd apps/desktop && tauri dev",
