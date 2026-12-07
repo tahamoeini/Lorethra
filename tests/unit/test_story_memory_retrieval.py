@@ -113,6 +113,85 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
         self.assertEqual((baseline_recall_at_one, baseline_recall_at_three), (0, 1))
         self.assertEqual((bm25_recall_at_one, bm25_recall_at_three), (3, 3))
 
+    def test_fixed_continuity_matrix_recalls_events_and_excludes_unauthorized_history(self):
+        fixture_path = Path(__file__).parents[1] / "fixtures" / "story_continuity_matrix.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        memories = []
+        for item in fixture["memories"]:
+            memory = self.memory(
+                item["memory_id"], item["content"], scope=item["knowledge_scope"],
+                known_by=item["known_by"], importance=item["importance"],
+                order=item["narrative_order"], status=item["review_status"],
+                enabled=item["context_enabled"],
+            )
+            memory["kind"] = item["kind"]
+            memory["source_turn_id"] = item["source_turn_id"]
+            memories.append(memory)
+
+        recalled_at_one = 0
+        for case in fixture["cases"]:
+            with self.subTest(case_id=case["case_id"]):
+                result = select_story_memories(
+                    memories,
+                    actor_entity_id=fixture["actor_entity_id"],
+                    as_of_narrative_order=fixture["as_of_narrative_order"],
+                    query=case["query"],
+                    source_turns=fixture["source_turns"],
+                    max_items=1,
+                )
+                selected = result["memories"]
+                self.assertEqual(len(selected), 1)
+                self.assertEqual(selected[0]["memory_id"], case["expected_memory_id"])
+                recalled_at_one += 1
+                excluded_reasons = {
+                    item["memory_id"]: item["reason"]
+                    for item in result["excluded_memories"]
+                }
+                for memory_id, reason in fixture.get("excluded", {}).items():
+                    self.assertEqual(excluded_reasons[memory_id], reason)
+                for memory_id, reason in case.get("excluded", {}).items():
+                    self.assertEqual(excluded_reasons[memory_id], reason)
+
+        self.assertEqual((recalled_at_one, len(fixture["cases"])), (6, 6))
+
+    def test_fixed_continuity_matrix_replays_only_memory_versions_reviewed_at_revision(self):
+        fixture_path = Path(__file__).parents[1] / "fixtures" / "story_continuity_matrix.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        versions = []
+        for item in fixture["revision_history"]:
+            memory = self.memory(
+                item["memory_id"], item["content"], order=5,
+                status=item["review_status"],
+            )
+            memory.update(
+                version=item["version"],
+                created_revision=item["created_revision"],
+                reviewed_revision=item["reviewed_revision"],
+                source_turn_id=None,
+            )
+            versions.append(memory)
+
+        for case in fixture["revision_cases"]:
+            with self.subTest(case_id=case["case_id"]):
+                result = select_story_memories(
+                    [versions[-1]],
+                    actor_entity_id=fixture["actor_entity_id"],
+                    as_of_narrative_order=fixture["as_of_narrative_order"],
+                    query="bell",
+                    memory_history={"bell-time-revision": versions},
+                    as_of_revision=case["as_of_revision"],
+                    max_items=1,
+                )
+                if case["expected_content"] is None:
+                    self.assertEqual(result["memories"], [])
+                    excluded = {item["memory_id"]: item["reason"] for item in result["excluded_memories"]}
+                    self.assertEqual(excluded["bell-time-revision"], case["expected_reason"])
+                else:
+                    self.assertEqual(len(result["memories"]), 1)
+                    self.assertEqual(result["memories"][0]["content"], case["expected_content"])
+
+        self.assertEqual(len(fixture["revision_cases"]), 4)
+
     def test_recent_history_excludes_future_and_superseded_turns(self):
         turns = [
             {"role": "user", "content": "Ask about the harbor.", "narrative_order": 2, "status": "active"},

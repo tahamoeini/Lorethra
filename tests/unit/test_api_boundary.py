@@ -711,6 +711,96 @@ class ApiBoundaryTests(unittest.TestCase):
             "GET", "/api/v1/workspaces/story-api/revision?branch_id=main", headers=self.headers,
         ).json()["revision"], revision + 1)
 
+    def test_story_retry_applies_player_correction_with_branch_revision_and_replay(self) -> None:
+        revision = self.create_story_conversation()
+        world = self.request(
+            "POST", "/api/v1/workspaces/story-api/story/worlds", headers=self.headers,
+            json={
+                "expected_revision": revision, "idempotency_key": "fixthis-world", "name": "Harbor",
+                "template_key": "fantasy", "content": {
+                    "public_lore": "A foggy harbor.", "stats": {"might": 2},
+                    "trackers": {"health": {"value": 8, "max": 10}},
+                },
+            },
+        )
+        self.assertEqual(world.status_code, 201, world.text)
+        adventure = self.request(
+            "POST", "/api/v1/workspaces/story-api/story/adventures", headers=self.headers,
+            json={
+                "expected_revision": world.json()["revision"], "idempotency_key": "fixthis-adventure",
+                "adventure_id": "fixthis-adventure", "world_id": world.json()["world_id"],
+                "world_version": 1, "conversation_id": "fixthis-chat", "name": "The Open Gate",
+                "actor_entity_id": "aria",
+            },
+        )
+        self.assertEqual(adventure.status_code, 201, adventure.text)
+        branch_id = adventure.json()["branch_id"]
+        generation_body = {
+            "branch_id": branch_id, "conversation_id": "fixthis-chat",
+            "expected_revision": adventure.json()["revision"], "idempotency_key": "fixthis-turn",
+            "provider": "ollama", "model": "test-model", "prompt": "Try the harbor gate.",
+            "narrative_order": 0,
+        }
+        with patch(
+            "lke.ai.providers.StoryProviderRegistry.generate", return_value="The gate is locked.",
+        ):
+            generated = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/generate", headers=self.headers,
+                json=generation_body,
+            )
+        self.assertEqual(generated.status_code, 200, generated.text)
+        assistant_turn = generated.json()["conversation"]["turns"][-1]
+        main_revision_before_retry = self.request(
+            "GET", "/api/v1/workspaces/story-api/revision?branch_id=main", headers=self.headers,
+        ).json()["revision"]
+        correction = "The gate was already open; the sentry had propped it from inside."
+        retry_body = {
+            "branch_id": branch_id, "conversation_id": "fixthis-chat", "turn_id": assistant_turn["turn_id"],
+            "expected_revision": generated.json()["revision"], "idempotency_key": "fixthis-retry",
+            "provider": "ollama", "model": "test-model", "correction": correction,
+        }
+        replacement = "The gate stood open, held by a wooden brace on the inside."
+        with patch(
+            "lke.ai.providers.StoryProviderRegistry.generate", return_value=replacement,
+        ) as retry:
+            retried = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/retry", headers=self.headers,
+                json=retry_body,
+            )
+            replay = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/retry", headers=self.headers,
+                json=retry_body,
+            )
+
+        self.assertEqual(retried.status_code, 200, retried.text)
+        self.assertEqual(replay.status_code, 200, replay.text)
+        self.assertFalse(retried.json()["idempotent_replay"])
+        self.assertTrue(replay.json()["idempotent_replay"])
+        retry.assert_called_once()
+        provider_messages = "\n".join(message["content"] for message in retry.call_args.args[2])
+        self.assertIn("Player correction:\n" + correction, provider_messages)
+        corrected_turn = next(
+            turn for turn in replay.json()["conversation"]["turns"]
+            if turn["turn_id"] == assistant_turn["turn_id"]
+        )
+        self.assertEqual(corrected_turn["status"], "active")
+        self.assertEqual(corrected_turn["content"], replacement)
+        self.assertEqual(retried.json()["revision"], generated.json()["revision"] + 1)
+        self.assertEqual(
+            self.request(
+                "GET", "/api/v1/workspaces/story-api/revision?branch_id=main", headers=self.headers,
+            ).json()["revision"],
+            main_revision_before_retry,
+        )
+        stale_body = {**retry_body, "idempotency_key": "fixthis-stale-retry"}
+        with patch("lke.ai.providers.StoryProviderRegistry.generate") as stale_retry:
+            stale = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/retry", headers=self.headers,
+                json=stale_body,
+            )
+        self.assertEqual(stale.status_code, 409, stale.text)
+        stale_retry.assert_not_called()
+
     def test_codex_reasoning_effort_is_forwarded_for_generation_and_retry(self) -> None:
         revision = self.create_story_conversation()
         generation_body = {

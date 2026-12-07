@@ -43,13 +43,52 @@ assert.deepEqual(module.parseStoryImageCommand("@create-image a dramatic --cloud
 });
 assert.equal(module.parseStoryImageCommand("continue through the gate"), null);
 
-for (const value of [
-  "@create-video a quiet forest at dawn",
-  "@create-video --first scene-start --last scene-end",
-  "@create-video --first scene-start --last scene-end the bridge collapses",
-]) {
-  assert.equal(module.isStoryVideoCommand(value), true);
-}
+assert.deepEqual(module.parseStoryVideoCommand("@create-video"), {
+  kind: "command",
+  prompt: "",
+  firstFrameRef: null,
+  lastFrameRef: null,
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video a quiet forest at dawn"), {
+  kind: "command",
+  prompt: "a quiet forest at dawn",
+  firstFrameRef: null,
+  lastFrameRef: null,
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video --first scene-start --last scene-end the bridge collapses"), {
+  kind: "command",
+  prompt: "the bridge collapses",
+  firstFrameRef: "scene-start",
+  lastFrameRef: "scene-end",
+});
+assert.deepEqual(module.parseStoryVideoCommand('@create-video --first "start scene.png" --last end.png a quiet forest'), {
+  kind: "command",
+  prompt: "a quiet forest",
+  firstFrameRef: "start scene.png",
+  lastFrameRef: "end.png",
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video --first=scene-start"), {
+  kind: "invalid",
+  reason: "unsupported-option",
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video --first --last scene-end prompt"), {
+  kind: "invalid",
+  reason: "missing-frame-reference",
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video --first start --first other"), {
+  kind: "invalid",
+  reason: "duplicate-frame-reference",
+});
+assert.deepEqual(module.parseStoryVideoCommand("@create-video --cloud prompt"), {
+  kind: "invalid",
+  reason: "unsupported-option",
+});
+assert.deepEqual(module.parseStoryVideoCommand('@create-video --first "unterminated'), {
+  kind: "invalid",
+  reason: "malformed-reference",
+});
+assert.equal(module.isStoryVideoCommand("@create-video --first start --last end"), true);
+assert.equal(module.isStoryVideoCommand("@create-video --first"), true);
 assert.equal(module.isStoryVideoCommand("@create-videoX is just a story word"), false);
 assert.equal(module.isStoryVideoCommand("Continue through the gate"), false);
 

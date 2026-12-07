@@ -16,9 +16,29 @@ This file is the readable change history for Lorethra. Entries dated 2026-10-29 
 
 ## 2026-12-07 — Harden story command parsing and reconcile media gates
 
-- Extract teller-correction, image-command, and video-command detection into a focused frontend module. Confirm `@teller fixthis`, `@teller fix this`, and `@teller fix` forms; reject unsupported image options such as `--cloud` before they reach the image queue; detect requested video spellings and keep them on the disabled path.
+- Extract teller-correction, image-command, and video-command parsing into a focused frontend module. Confirm `@teller fixthis`, `@teller fix this`, and `@teller fix` forms; reject unsupported image options such as `--cloud`; parse video first/last reference tokens and reject missing, duplicate, malformed, or unsupported leading options while keeping generation disabled.
 - Update composer help to show the requested `@create-video` first/last syntax while stating video is disabled and unqueued. Update the project plan with the exact local Wan 2.1 FLF2V candidate, missing weights, partial license review, and remaining 4 GiB/runtime/recovery gates.
-- `npm run test:story-commands` passes. `npm run build` passes with a 591.96 kB main JavaScript chunk (155.91 kB gzip), above Vite's 500 kB advisory. Current-source browser, live provider, image generation, and video runtime acceptance remain open.
+- `npm run test:story-commands` passes. `npm run build` passes with a 593.29 kB main JavaScript chunk (156.33 kB gzip), above Vite's 500 kB advisory. First/last values are syntax tokens only: there is no asset resolution, video queue, or output lifecycle. Current-source browser, live provider, image generation, and video runtime acceptance remain open.
+
+## 2026-12-07 — Recheck local video graph blockers
+
+- The live ComfyUI probe confirms the server is stopped and ComfyUI-Manager is absent; the workflow dependency mapper is unsupported. Static slot extraction returned 99 slots but marked them stale after the cached `/object_info` request received HTTP 403. A static graph check found missing exact model, CLIP Vision, RIFE/upscaler, and endpoint input files, plus incomplete node-version provenance. The user selected local-only and disabled; no node install, ComfyUI launch, model download, or workflow run was made.
+
+## 2026-12-07 — Verify current story correction and platform suite
+
+- Add an authenticated API regression proving a player correction reaches retry-provider input and the replacement remains on the adventure branch, with stale-revision rejection and idempotent replay.
+- `npm run test:story-commands` passes; the focused API regression passes; the full Python unit suite passes 258 tests in 15.510 seconds on Python 3.13.16. `npm run build` passes with the 593.29 kB JavaScript advisory. No live provider or browser session was used.
+
+## 2026-12-07 — Add fixed continuity matrix and refresh validation
+
+- Add a six-case English, Persian, and mixed-script memory-retrieval fixture for NPC actions and locations, relationship changes, character identity, and corrected time. It asserts 6/6 expected memories at Recall@1 and checks future, proposed, actor-unauthorized, private, and superseded exclusions.
+- The complete Python unit suite passes 259 tests in 14.136 seconds on Python 3.13.16; all 15 story-memory retrieval tests pass. This synthetic regression does not establish broad or human-judged continuity quality.
+- Recheck browser-plugin availability: `@Browser` is still not exposed to the session; the plugin directory lists TinyFish as a separate, uninstalled integration. No Computer tool was used.
+
+## 2026-12-07 — Verify reviewed-memory revision cutoffs
+
+- Extend the continuity fixture with four historical cutoffs for one corrected bell-time memory: before review, after original acceptance, while the correction awaits review, and after correction acceptance. The old accepted value remains visible until the corrected value is reviewed.
+- All 16 story-memory retrieval tests pass; the full Python suite passes 260 tests in 15.139 seconds on Python 3.13.16. Branch-wide and human-judged continuity evaluation remain open.
 
 ## 2026-11-24 — Add StoryScene participants and provenance
 

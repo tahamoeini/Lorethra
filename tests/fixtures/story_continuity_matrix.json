@@ -1,0 +1,234 @@
+{
+  "fixture_id": "story-continuity-matrix-v1",
+  "actor_entity_id": "hero",
+  "as_of_narrative_order": 6,
+  "memories": [
+    {
+      "memory_id": "npc-action-en",
+      "kind": "event",
+      "content": "Ilan hid Mira's brass key beneath the east bridge before sunrise.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 4,
+      "narrative_order": 2,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-npc-action-en"
+    },
+    {
+      "memory_id": "object-event-fa",
+      "kind": "event",
+      "content": "ميرا کلید نقره را زير زنگ كشتي پنهان کرد.",
+      "knowledge_scope": "actors",
+      "known_by": ["hero"],
+      "importance": 4,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-object-event-fa"
+    },
+    {
+      "memory_id": "relationship-mixed",
+      "kind": "event",
+      "content": "Sorin now trusts Laleh after she returned his red token at بازار.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-relationship-mixed"
+    },
+    {
+      "memory_id": "location-after-storm",
+      "kind": "event",
+      "content": "After the storm, Nima met Mira at the west gate.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-location-after-storm"
+    },
+    {
+      "memory_id": "identity-ferryman",
+      "kind": "note",
+      "content": "The ferryman has a crescent scar across his left palm.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-identity-ferryman"
+    },
+    {
+      "memory_id": "corrected-bell-time",
+      "kind": "event",
+      "content": "The corrected account places the bell before dawn, not midnight.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 4,
+      "narrative_order": 5,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-corrected-bell-time"
+    },
+    {
+      "memory_id": "future-npc-action",
+      "kind": "event",
+      "content": "Ilan hid Mira's brass key beneath the east bridge after sunrise.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 9,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": null
+    },
+    {
+      "memory_id": "pending-object-event",
+      "kind": "event",
+      "content": "ميرا کلید نقره را زير زنگ كشتي پنهان نکرد.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "proposed",
+      "context_enabled": true,
+      "source_turn_id": null
+    },
+    {
+      "memory_id": "unaware-relationship",
+      "kind": "event",
+      "content": "Sorin now trusts Laleh after she returned his red token at بازار.",
+      "knowledge_scope": "actors",
+      "known_by": ["ferryman"],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": null
+    },
+    {
+      "memory_id": "private-location",
+      "kind": "event",
+      "content": "After the storm, Nima met Mira at the west gate.",
+      "knowledge_scope": "private",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": null
+    },
+    {
+      "memory_id": "superseded-bell-time",
+      "kind": "event",
+      "content": "The old account says the bell rang at midnight before dawn.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 5,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-superseded-bell-time"
+    }
+  ],
+  "source_turns": [
+    {"turn_id": "turn-npc-action-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-object-event-fa", "status": "active", "edit_history": []},
+    {"turn_id": "turn-relationship-mixed", "status": "active", "edit_history": []},
+    {"turn_id": "turn-location-after-storm", "status": "active", "edit_history": []},
+    {"turn_id": "turn-identity-ferryman", "status": "active", "edit_history": []},
+    {"turn_id": "turn-corrected-bell-time", "status": "active", "edit_history": []},
+    {"turn_id": "turn-superseded-bell-time", "status": "superseded", "edit_history": []}
+  ],
+  "cases": [
+    {
+      "case_id": "npc-action-and-location-en",
+      "query": "where did Ilan hide brass key east bridge before sunrise",
+      "expected_memory_id": "npc-action-en"
+    },
+    {
+      "case_id": "object-event-fa",
+      "query": "ميرا کلید نقره را زیر زنگ کشتی کجا پنهان کرد",
+      "expected_memory_id": "object-event-fa",
+      "excluded": {"pending-object-event": "review_status:proposed"}
+    },
+    {
+      "case_id": "relationship-change-mixed",
+      "query": "Sorin trusts Laleh returned red token بازار",
+      "expected_memory_id": "relationship-mixed",
+      "excluded": {"unaware-relationship": "actor_not_authorized"}
+    },
+    {
+      "case_id": "location-after-storm-en",
+      "query": "where did Nima meet Mira after the storm west gate",
+      "expected_memory_id": "location-after-storm",
+      "excluded": {"private-location": "private_memory"}
+    },
+    {
+      "case_id": "character-identity-en",
+      "query": "what does the ferryman look like scar left palm",
+      "expected_memory_id": "identity-ferryman"
+    },
+    {
+      "case_id": "corrected-time-en",
+      "query": "corrected time bell before dawn not midnight",
+      "expected_memory_id": "corrected-bell-time",
+      "excluded": {"superseded-bell-time": "source_turn_inactive"}
+    }
+  ],
+  "excluded": {"future-npc-action": "future_memory"},
+  "revision_history": [
+    {
+      "memory_id": "bell-time-revision",
+      "content": "The bell rang at midnight.",
+      "version": 1,
+      "created_revision": 2,
+      "reviewed_revision": null,
+      "review_status": "proposed"
+    },
+    {
+      "memory_id": "bell-time-revision",
+      "content": "The bell rang at midnight.",
+      "version": 2,
+      "created_revision": 4,
+      "reviewed_revision": 5,
+      "review_status": "accepted"
+    },
+    {
+      "memory_id": "bell-time-revision",
+      "content": "The corrected account says the bell rang before dawn.",
+      "version": 3,
+      "created_revision": 8,
+      "reviewed_revision": 9,
+      "review_status": "accepted"
+    }
+  ],
+  "revision_cases": [
+    {
+      "case_id": "before-first-review",
+      "as_of_revision": 3,
+      "expected_content": null,
+      "expected_reason": "review_status:proposed"
+    },
+    {
+      "case_id": "accepted-original",
+      "as_of_revision": 5,
+      "expected_content": "The bell rang at midnight."
+    },
+    {
+      "case_id": "correction-awaiting-review",
+      "as_of_revision": 8,
+      "expected_content": "The bell rang at midnight."
+    },
+    {
+      "case_id": "accepted-correction",
+      "as_of_revision": 9,
+      "expected_content": "The corrected account says the bell rang before dawn."
+    }
+  ]
+}

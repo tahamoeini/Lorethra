@@ -15,7 +15,7 @@ import {
 import { ApiError } from "./api";
 import { buildStoryExport } from "./storyExport";
 import {
-  isStoryVideoCommand,
+  parseStoryVideoCommand,
   parseStoryImageCommand,
   parseTellerFixCommand,
 } from "./storyCommands";
@@ -6184,8 +6184,12 @@ function StoryPage({
       setStoryError("");
       return;
     }
-    if (isStoryVideoCommand(currentPrompt)) {
-      setStoryError("Video generation is not enabled. Lorethra has no validated video workflow for this device, so nothing was queued.");
+    const videoCommand = parseStoryVideoCommand(currentPrompt);
+    if (videoCommand.kind !== "not-video") {
+      const syntaxError = videoCommand.kind === "invalid"
+        ? "Check the --first/--last image references and supported options. "
+        : "";
+      setStoryError(`${syntaxError}Video generation is not enabled. Lorethra has no validated video workflow for this device, so nothing was queued.`);
       return;
     }
     if (!model || !storyProviderAvailable) {
