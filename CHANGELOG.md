@@ -9,6 +9,11 @@ This file is the readable change history for Lorethra. Entries dated 2026-10-29 
 - Story retries now reuse the saved public NPC snapshot and aliases from the original turn when that NPC remains accepted in the selected branch. Later edits cannot replace the original version; pending/rejected or future NPC profiles stay out.
 - Fourteen focused memory-retrieval tests pass, including the historical NPC snapshot regression. The TypeScript/Vite build passes with a 591.57 kB main JavaScript chunk (155.82 kB gzip), above Vite's 500 kB advisory. Current-source browser, authenticated retry-route, keyboard/screen-reader, and live-provider acceptance remain open.
 
+## 2026-12-07 — Measure local narrator profile smoke
+
+- Refresh the read-only Ollama inventory to 23 tags. Run bounded local HTTP requests against `fast-qwen3.5:4b` and `general-qwen3.5:9b`, including short English and Persian writing samples; capture load time and generation speed, then confirm `ollama ps` is empty.
+- The 4B samples produced 20.15–25.80 tokens/s; the completed 9B Persian sample produced 10.20 tokens/s. One default-thinking 4B request returned no visible text at an 80-token cap, and one 9B response hit a 96-token cap. These are diagnostic smokes only; no quality winner or default was selected. No tags, model files, or ComfyUI state were changed.
+
 ## 2026-12-07 — Harden story command parsing and reconcile media gates
 
 - Extract teller-correction, image-command, and video-command detection into a focused frontend module. Confirm `@teller fixthis`, `@teller fix this`, and `@teller fix` forms; reject unsupported image options such as `--cloud` before they reach the image queue; detect requested video spellings and keep them on the disabled path.
