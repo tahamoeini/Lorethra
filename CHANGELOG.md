@@ -40,6 +40,25 @@ This file is the readable change history for Lorethra. Entries dated 2026-10-29 
 - Extend the continuity fixture with four historical cutoffs for one corrected bell-time memory: before review, after original acceptance, while the correction awaits review, and after correction acceptance. The old accepted value remains visible until the corrected value is reviewed.
 - All 16 story-memory retrieval tests pass; the full Python suite passes 260 tests in 15.139 seconds on Python 3.13.16. Branch-wide and human-judged continuity evaluation remain open.
 
+## 2026-12-07 — Verify branch-local memory history
+
+- Extend the authenticated API regression to fork an adventure with two accepted memory versions, revise the child copy, and verify that the parent keeps its original history and revision. Mocked story-generation requests on each branch receive only that branch's current memory value.
+- Correct both memory-history and visual-profile wrong-branch checks to change only the `branch_id` query parameter while keeping the same adventure ID. The prior substitutions changed both IDs and could pass with a 404 for the wrong adventure.
+- Both focused API tests pass; the complete Python suite passes 260 tests in 15.233 seconds on Python 3.13.16.
+
+## 2026-12-07 — Add contrastive continuity retrieval cases
+
+- Expand the English, Persian, and mixed-script continuity fixture to 12 queries over 17 synthetic memories, adding close alternatives for actions, object locations, relationship timing, meeting place, identity details, and corrected time.
+- All 16 story-memory retrieval tests pass; the full Python suite passes 260 tests in 14.645 seconds on Python 3.13.16. The fixed matrix returns 12/12 expected memories at Recall@1; broad human-judged quality remains unverified.
+
+## 2026-12-07 — Expand contrastive continuity coverage
+
+- Extend the synthetic English/Persian/mixed-script fixture to 16 queries over 25 memories, adding later-scene location, Persian object condition, reversed promise participants, and similar character appearance.
+- The expected memory ranks first in 14/16 cases and within the top two in 16/16. The two top-one misses concern participant-role direction and a requested property whose value is absent from the query; including competing candidates does not prove a live narrator will resolve either correctly.
+- All 16 focused memory-retrieval tests pass. Broad and human-judged continuity quality remains open.
+- The full-suite rerun on this tree did not complete: it remained in `test_api_round_trip_preserves_adventure_and_excludes_private_manifests` for over 60 seconds and was interrupted without an assertion result. The earlier 260-test full-suite pass predates this fixture expansion.
+- Browser plugin discovery still returns TinyFish as a separate, uninstalled integration; this session has no @Browser connection or connection action. No Computer tool was used.
+
 ## 2026-11-24 — Add StoryScene participants and provenance
 
 - Preserve v1 scene history while adding the current v2 participant and interaction contract on SQLite schema v22. The canonical gateway validates branch-scoped character/NPC, approved location, visual asset, knowledge-scope, state, turn/edit, memory, context, and scene-history references; unknown participant state remains explicitly uncaptured.

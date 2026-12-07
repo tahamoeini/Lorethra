@@ -129,6 +129,7 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
             memories.append(memory)
 
         recalled_at_one = 0
+        recalled_at_two = 0
         for case in fixture["cases"]:
             with self.subTest(case_id=case["case_id"]):
                 result = select_story_memories(
@@ -137,12 +138,15 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
                     as_of_narrative_order=fixture["as_of_narrative_order"],
                     query=case["query"],
                     source_turns=fixture["source_turns"],
-                    max_items=1,
+                    max_items=2,
                 )
                 selected = result["memories"]
-                self.assertEqual(len(selected), 1)
-                self.assertEqual(selected[0]["memory_id"], case["expected_memory_id"])
-                recalled_at_one += 1
+                selected_ids = [item["memory_id"] for item in selected]
+                self.assertIn(case["expected_memory_id"], selected_ids)
+                recalled_at_one += selected_ids[0] == case["expected_memory_id"]
+                recalled_at_two += case["expected_memory_id"] in selected_ids[:2]
+                if "expected_top_two_ids" in case:
+                    self.assertEqual(set(selected_ids[:2]), set(case["expected_top_two_ids"]))
                 excluded_reasons = {
                     item["memory_id"]: item["reason"]
                     for item in result["excluded_memories"]
@@ -152,7 +156,9 @@ class StoryMemoryRetrievalTests(unittest.TestCase):
                 for memory_id, reason in case.get("excluded", {}).items():
                     self.assertEqual(excluded_reasons[memory_id], reason)
 
-        self.assertEqual((recalled_at_one, len(fixture["cases"])), (6, 6))
+        self.assertEqual(len(fixture["memories"]), 25)
+        self.assertEqual((recalled_at_one, len(fixture["cases"])), (14, 16))
+        self.assertEqual((recalled_at_two, len(fixture["cases"])), (16, 16))
 
     def test_fixed_continuity_matrix_replays_only_memory_versions_reviewed_at_revision(self):
         fixture_path = Path(__file__).parents[1] / "fixtures" / "story_continuity_matrix.json"

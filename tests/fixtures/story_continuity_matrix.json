@@ -1,5 +1,5 @@
 {
-  "fixture_id": "story-continuity-matrix-v1",
+  "fixture_id": "story-continuity-matrix-v2",
   "actor_entity_id": "hero",
   "as_of_narrative_order": 6,
   "memories": [
@@ -28,6 +28,18 @@
       "source_turn_id": "turn-object-event-fa"
     },
     {
+      "memory_id": "object-event-similar-fa",
+      "kind": "event",
+      "content": "ميرا کلید نقره را زیر میز کشتی پيدا کرد.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-object-event-similar-fa"
+    },
+    {
       "memory_id": "relationship-mixed",
       "kind": "event",
       "content": "Sorin now trusts Laleh after she returned his red token at بازار.",
@@ -38,6 +50,18 @@
       "review_status": "accepted",
       "context_enabled": true,
       "source_turn_id": "turn-relationship-mixed"
+    },
+    {
+      "memory_id": "relationship-old-mixed",
+      "kind": "event",
+      "content": "Before Laleh returned Sorin's red token at بازار, Sorin did not trust her.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-relationship-old-mixed"
     },
     {
       "memory_id": "location-after-storm",
@@ -52,6 +76,18 @@
       "source_turn_id": "turn-location-after-storm"
     },
     {
+      "memory_id": "location-similar-en",
+      "kind": "event",
+      "content": "Before the storm, Nima waited for Mira at the east gate.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-location-similar-en"
+    },
+    {
       "memory_id": "identity-ferryman",
       "kind": "note",
       "content": "The ferryman has a crescent scar across his left palm.",
@@ -64,6 +100,18 @@
       "source_turn_id": "turn-identity-ferryman"
     },
     {
+      "memory_id": "identity-similar-en",
+      "kind": "note",
+      "content": "The ferryman has a burn scar on his right palm.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-identity-similar-en"
+    },
+    {
       "memory_id": "corrected-bell-time",
       "kind": "event",
       "content": "The corrected account places the bell before dawn, not midnight.",
@@ -74,6 +122,30 @@
       "review_status": "accepted",
       "context_enabled": true,
       "source_turn_id": "turn-corrected-bell-time"
+    },
+    {
+      "memory_id": "bell-time-similar-en",
+      "kind": "event",
+      "content": "The ship bell rang at midnight during first watch.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-bell-time-similar-en"
+    },
+    {
+      "memory_id": "npc-action-similar-en",
+      "kind": "event",
+      "content": "Mira carried Ilan's brass key to the south tower after sunrise.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-npc-action-similar-en"
     },
     {
       "memory_id": "future-npc-action",
@@ -134,21 +206,136 @@
       "review_status": "accepted",
       "context_enabled": true,
       "source_turn_id": "turn-superseded-bell-time"
+    },
+    {
+      "memory_id": "scene-lantern-after-storm",
+      "kind": "event",
+      "content": "During the second watch, Aven left the blue lantern at the northern well after the storm.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 5,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-scene-lantern-after-storm"
+    },
+    {
+      "memory_id": "scene-lantern-similar-before-storm",
+      "kind": "event",
+      "content": "Before the storm, Aven collected the blue lantern at the southern well during first watch.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-scene-lantern-similar-before-storm"
+    },
+    {
+      "memory_id": "object-location-fa",
+      "kind": "event",
+      "content": "نگار مُهر شکسته را پشت جلد دفتر گذاشت، نه داخل کشو.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 5,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-object-location-fa"
+    },
+    {
+      "memory_id": "object-location-similar-fa",
+      "kind": "event",
+      "content": "نگار مُهر سالم را داخل کشو گذاشت، نه پشت جلد دفتر.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-object-location-similar-fa"
+    },
+    {
+      "memory_id": "promise-direction-en",
+      "kind": "event",
+      "content": "Nadia promised Arman she would wait at the old dock until the third bell.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 5,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-promise-direction-en"
+    },
+    {
+      "memory_id": "promise-direction-similar-en",
+      "kind": "event",
+      "content": "Arman promised Nadia he would wait at the old dock until the third bell.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-promise-direction-similar-en"
+    },
+    {
+      "memory_id": "appearance-mare-color-en",
+      "kind": "note",
+      "content": "Kaveh's gray mare has a white blaze across her forehead.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 3,
+      "narrative_order": 4,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-appearance-mare-color-en"
+    },
+    {
+      "memory_id": "appearance-mare-color-similar-en",
+      "kind": "note",
+      "content": "Kaveh's chestnut mare has a white blaze across her forehead.",
+      "knowledge_scope": "shared",
+      "known_by": [],
+      "importance": 5,
+      "narrative_order": 3,
+      "review_status": "accepted",
+      "context_enabled": true,
+      "source_turn_id": "turn-appearance-mare-color-similar-en"
     }
   ],
   "source_turns": [
     {"turn_id": "turn-npc-action-en", "status": "active", "edit_history": []},
     {"turn_id": "turn-object-event-fa", "status": "active", "edit_history": []},
+    {"turn_id": "turn-object-event-similar-fa", "status": "active", "edit_history": []},
     {"turn_id": "turn-relationship-mixed", "status": "active", "edit_history": []},
+    {"turn_id": "turn-relationship-old-mixed", "status": "active", "edit_history": []},
     {"turn_id": "turn-location-after-storm", "status": "active", "edit_history": []},
+    {"turn_id": "turn-location-similar-en", "status": "active", "edit_history": []},
     {"turn_id": "turn-identity-ferryman", "status": "active", "edit_history": []},
+    {"turn_id": "turn-identity-similar-en", "status": "active", "edit_history": []},
     {"turn_id": "turn-corrected-bell-time", "status": "active", "edit_history": []},
-    {"turn_id": "turn-superseded-bell-time", "status": "superseded", "edit_history": []}
+    {"turn_id": "turn-bell-time-similar-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-npc-action-similar-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-superseded-bell-time", "status": "superseded", "edit_history": []},
+    {"turn_id": "turn-scene-lantern-after-storm", "status": "active", "edit_history": []},
+    {"turn_id": "turn-scene-lantern-similar-before-storm", "status": "active", "edit_history": []},
+    {"turn_id": "turn-object-location-fa", "status": "active", "edit_history": []},
+    {"turn_id": "turn-object-location-similar-fa", "status": "active", "edit_history": []},
+    {"turn_id": "turn-promise-direction-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-promise-direction-similar-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-appearance-mare-color-en", "status": "active", "edit_history": []},
+    {"turn_id": "turn-appearance-mare-color-similar-en", "status": "active", "edit_history": []}
   ],
   "cases": [
     {
       "case_id": "npc-action-and-location-en",
       "query": "where did Ilan hide brass key east bridge before sunrise",
+      "expected_memory_id": "npc-action-en"
+    },
+    {
+      "case_id": "npc-action-with-similar-event-en",
+      "query": "Ilan hide Mira brass key beneath east bridge before sunrise",
       "expected_memory_id": "npc-action-en"
     },
     {
@@ -158,10 +345,20 @@
       "excluded": {"pending-object-event": "review_status:proposed"}
     },
     {
+      "case_id": "object-event-with-similar-location-fa",
+      "query": "ميرا کلید نقره کجا زیر زنگ کشتی پنهان کرد",
+      "expected_memory_id": "object-event-fa"
+    },
+    {
       "case_id": "relationship-change-mixed",
       "query": "Sorin trusts Laleh returned red token بازار",
       "expected_memory_id": "relationship-mixed",
       "excluded": {"unaware-relationship": "actor_not_authorized"}
+    },
+    {
+      "case_id": "relationship-earlier-state-en",
+      "query": "what did Sorin think of Laleh before returning the red token",
+      "expected_memory_id": "relationship-old-mixed"
     },
     {
       "case_id": "location-after-storm-en",
@@ -170,8 +367,18 @@
       "excluded": {"private-location": "private_memory"}
     },
     {
+      "case_id": "location-after-storm-with-similar-place-en",
+      "query": "Which gate did Nima meet Mira at after the storm, east or west?",
+      "expected_memory_id": "location-after-storm"
+    },
+    {
       "case_id": "character-identity-en",
       "query": "what does the ferryman look like scar left palm",
+      "expected_memory_id": "identity-ferryman"
+    },
+    {
+      "case_id": "character-identity-with-opposite-side-en",
+      "query": "ferryman crescent scar across left palm",
       "expected_memory_id": "identity-ferryman"
     },
     {
@@ -179,6 +386,33 @@
       "query": "corrected time bell before dawn not midnight",
       "expected_memory_id": "corrected-bell-time",
       "excluded": {"superseded-bell-time": "source_turn_inactive"}
+    },
+    {
+      "case_id": "corrected-time-with-similar-prior-event-en",
+      "query": "corrected bell time before dawn not midnight",
+      "expected_memory_id": "corrected-bell-time"
+    },
+    {
+      "case_id": "location-in-later-scene-with-similar-before-storm-event-en",
+      "query": "After the storm, where did Aven leave the blue lantern?",
+      "expected_memory_id": "scene-lantern-after-storm"
+    },
+    {
+      "case_id": "object-condition-and-location-fa",
+      "query": "نگار مهر شکسته را پشت جلد دفتر کجا گذاشت",
+      "expected_memory_id": "object-location-fa"
+    },
+    {
+      "case_id": "promise-speaker-direction-with-reversed-similar-event-en",
+      "query": "What did Nadia promise Arman she would do at the old dock until the third bell?",
+      "expected_memory_id": "promise-direction-en",
+      "expected_top_two_ids": ["promise-direction-en", "promise-direction-similar-en"]
+    },
+    {
+      "case_id": "appearance-color-with-similar-description-en",
+      "query": "What color is Kaveh's mare with the white blaze on her forehead?",
+      "expected_memory_id": "appearance-mare-color-en",
+      "expected_top_two_ids": ["appearance-mare-color-en", "appearance-mare-color-similar-en"]
     }
   ],
   "excluded": {"future-npc-action": "future_memory"},

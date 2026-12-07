@@ -913,14 +913,106 @@ class ApiBoundaryTests(unittest.TestCase):
         self.assertEqual([version["content"] for version in history.json()["versions"]], [
             "The bell rings at midnight.", "The bell rings before dawn.",
         ])
-        wrong_branch = self.request(
-            "GET", history_path.replace(branch_id, "main"), headers=self.headers,
-        )
+        wrong_branch_path = history_path.replace(f"branch_id={branch_id}", "branch_id=main")
+        wrong_branch = self.request("GET", wrong_branch_path, headers=self.headers)
         self.assertEqual(wrong_branch.status_code, 404)
         wrong_branch_page = self.request(
-            "GET", page_path.replace(branch_id, "main"), headers=self.headers,
+            "GET", page_path.replace(f"branch_id={branch_id}", "branch_id=main"), headers=self.headers,
         )
         self.assertEqual(wrong_branch_page.status_code, 404)
+
+        forked = self.request(
+            "POST", "/api/v1/workspaces/story-api/branches", headers=self.headers,
+            json={
+                "branch_id": "history-alternate", "parent_branch_id": branch_id,
+                "expected_revision": revised.json()["revision"],
+                "idempotency_key": "history-alternate-fork",
+                "reason": "Test branch-local memory history",
+            },
+        )
+        self.assertEqual(forked.status_code, 201, forked.text)
+        child_adventures = self.request(
+            "GET", "/api/v1/workspaces/story-api/story/adventures?branch_id=history-alternate",
+            headers=self.headers,
+        )
+        self.assertEqual(child_adventures.status_code, 200, child_adventures.text)
+        self.assertEqual(
+            [item["adventure_id"] for item in child_adventures.json()], ["history-adventure"],
+            child_adventures.text,
+        )
+        child_history_path = history_path.replace(f"branch_id={branch_id}", "branch_id=history-alternate")
+        child_history_before = self.request("GET", child_history_path, headers=self.headers)
+        self.assertEqual(child_history_before.status_code, 200, child_history_before.text)
+        self.assertEqual(
+            [version["content"] for version in child_history_before.json()["versions"]],
+            ["The bell rings at midnight.", "The bell rings before dawn."],
+        )
+
+        child_revision = self.request(
+            "POST", "/api/v1/workspaces/story-api/commands", headers=self.headers,
+            json={
+                "branch_id": "history-alternate", "expected_revision": forked.json()["revision"],
+                "idempotency_key": "history-alternate-memory-v3",
+                "command_type": "revise_story_memory", "reason": "Revise only the child memory",
+                "payload": {
+                    "adventure_id": "history-adventure", "memory_id": "history-memory",
+                    "expected_version": 2, "kind": "note",
+                    "content": "In the alternate branch, the bell rings at dusk.",
+                    "context_enabled": True,
+                },
+            },
+        )
+        self.assertEqual(child_revision.status_code, 200, child_revision.text)
+        child_history_after = self.request("GET", child_history_path, headers=self.headers)
+        parent_history_after = self.request("GET", history_path, headers=self.headers)
+        self.assertEqual(
+            [version["content"] for version in child_history_after.json()["versions"]],
+            ["The bell rings at midnight.", "The bell rings before dawn.",
+             "In the alternate branch, the bell rings at dusk."],
+        )
+        self.assertEqual(
+            [version["content"] for version in parent_history_after.json()["versions"]],
+            ["The bell rings at midnight.", "The bell rings before dawn."],
+        )
+        self.assertEqual(
+            self.request(
+                "GET", f"/api/v1/workspaces/story-api/revision?branch_id={branch_id}",
+                headers=self.headers,
+            ).json()["revision"],
+            revised.json()["revision"],
+        )
+
+        parent_generation_body = {
+            "branch_id": branch_id, "conversation_id": "history-chat",
+            "expected_revision": revised.json()["revision"],
+            "idempotency_key": "history-parent-generation", "provider": "ollama",
+            "model": "test-model", "prompt": "When does the harbor bell ring?", "narrative_order": 1,
+        }
+        child_generation_body = {
+            **parent_generation_body, "branch_id": "history-alternate",
+            "expected_revision": child_revision.json()["revision"],
+            "idempotency_key": "history-child-generation",
+        }
+        with patch(
+            "lke.ai.providers.StoryProviderRegistry.generate", return_value="The bell rings.",
+        ) as generate:
+            parent_generation = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/generate",
+                headers=self.headers, json=parent_generation_body,
+            )
+            child_generation = self.request(
+                "POST", "/api/v1/workspaces/story-api/story/generate",
+                headers=self.headers, json=child_generation_body,
+            )
+        self.assertEqual(parent_generation.status_code, 200, parent_generation.text)
+        self.assertEqual(child_generation.status_code, 200, child_generation.text)
+        self.assertEqual(generate.call_count, 2)
+        parent_context = "\n".join(message["content"] for message in generate.call_args_list[0].args[2])
+        child_context = "\n".join(message["content"] for message in generate.call_args_list[1].args[2])
+        self.assertIn("The bell rings before dawn.", parent_context)
+        self.assertNotIn("In the alternate branch, the bell rings at dusk.", parent_context)
+        self.assertIn("In the alternate branch, the bell rings at dusk.", child_context)
+        self.assertNotIn("The bell rings before dawn.", child_context)
 
     def test_story_visual_profile_history_uses_the_scoped_command_and_read_routes(self) -> None:
         revision = self.create_story_conversation()
@@ -987,7 +1079,8 @@ class ApiBoundaryTests(unittest.TestCase):
         history = self.request("GET", history_path, headers=self.headers)
         self.assertEqual(history.status_code, 200, history.text)
         self.assertEqual([item["version"] for item in history.json()["versions"]], [1, 2])
-        wrong_branch = self.request("GET", history_path.replace(branch_id, "main"), headers=self.headers)
+        wrong_branch_path = history_path.replace(f"branch_id={branch_id}", "branch_id=main")
+        wrong_branch = self.request("GET", wrong_branch_path, headers=self.headers)
         self.assertEqual(wrong_branch.status_code, 404)
 
     def test_reasoning_effort_is_rejected_for_non_codex_providers(self) -> None:

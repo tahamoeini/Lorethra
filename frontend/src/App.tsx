@@ -4291,6 +4291,8 @@ function StoryPage({
   const [storyProviderStatusLoading, setStoryProviderStatusLoading] =
     useState(false);
   const [storyProviderStatusError, setStoryProviderStatusError] = useState("");
+  const [storyWritingSettingsOpen, setStoryWritingSettingsOpen] =
+    useState(false);
   const [externalProviderConsents, setExternalProviderConsents] = useState<
     StoryProvider["id"][]
   >(() => {
@@ -5669,6 +5671,7 @@ function StoryPage({
     const settings = storyWritingSettingsRef.current;
     if (!settings) return;
     settings.open = true;
+    setStoryWritingSettingsOpen(true);
     if (!storyProviderStatusLoaded) void loadStoryProviders();
     window.requestAnimationFrame(() => {
       const currentProvider = storyProviders.find(
@@ -13080,7 +13083,9 @@ function StoryPage({
                     ref={storyWritingSettingsRef}
                     id="story-provider-settings"
                     className="story-writing-settings"
+                    open={storyWritingSettingsOpen}
                     onToggle={(event) => {
+                      setStoryWritingSettingsOpen(event.currentTarget.open);
                       if (
                         event.currentTarget.open &&
                         !storyProviderStatusLoaded
@@ -13450,6 +13455,7 @@ function StoryPage({
                         className="secondary-button story-provider-settings-action"
                         type="button"
                         aria-controls="story-provider-settings"
+                        aria-expanded={storyWritingSettingsOpen}
                         onClick={openStoryProviderSettings}
                       >
                         Set up narrator
